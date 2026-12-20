@@ -28,6 +28,7 @@ Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e
    - `MERCADO_PAGO_ACCESS_TOKEN`
    - `MERCADO_PAGO_WEBHOOK_SECRET` (Mercado Pago > Suas integrações > Webhooks > "Assinatura secreta")
    - `SITE_URL` (opcional; se ficar vazio usa a URL do Netlify)
+   - Depois de criar ou mudar uma variável, faça um novo deploy: as funções só leem as variáveis no deploy.
 3. **Mercado Pago:** em Webhooks, cadastre `https://SEU-SITE/.netlify/functions/processar-pagamento` com o evento **Pagamentos**.
 
 ## Testes
