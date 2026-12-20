@@ -1,81 +1,79 @@
-/* * ROBÔ 2: processar-pagamento.js (O WEBHOOK)
- * Objetivo: Ouvir o "sinal" do Mercado Pago e adicionar créditos no Supabase.
- */
+// Webhook do Mercado Pago. Confere a assinatura, busca o pagamento direto
+// na API do Mercado Pago, confere o valor e credita UMA vez por pagamento.
 
-const { createClient } = require('@supabase/supabase-js');
-const mercadopago = require('mercadopago');
+const { MercadoPagoConfig, Payment, WebhookSignatureValidator } = require('mercadopago');
+const { supabaseAdmin } = require('../lib/supabase');
+const { PLANOS } = require('../lib/planos');
 
-const { SUPABASE_URL, SUPABASE_SERVICE_KEY, MERCADO_PAGO_ACCESS_TOKEN } = process.env; // <-- CORRIGIDO PARA 2 "S"s
+const ok = () => ({ statusCode: 200, body: 'OK' });
 
-exports.handler = async function(event, context) {
-    
-    // 1. Pega os dados que o Mercado Pago enviou
-    const pagamento = JSON.parse(event.body);
+exports.handler = async function (event) {
+    if (event.httpMethod !== 'POST') return { statusCode: 405, body: '' };
 
-    if (pagamento.type !== 'payment' || !pagamento.data.id) {
-        return { statusCode: 200 }; 
+    const { MERCADO_PAGO_ACCESS_TOKEN, MERCADO_PAGO_WEBHOOK_SECRET } = process.env;
+    if (!MERCADO_PAGO_ACCESS_TOKEN || !MERCADO_PAGO_WEBHOOK_SECRET) {
+        console.error('webhook: MERCADO_PAGO_ACCESS_TOKEN ou MERCADO_PAGO_WEBHOOK_SECRET ausentes');
+        return { statusCode: 500, body: '' };
+    }
+
+    const query = event.queryStringParameters || {};
+    let corpo = {};
+    try { corpo = JSON.parse(event.body || '{}'); } catch (e) { /* corpo vazio */ }
+
+    const tipo = query.type || query.topic || corpo.type;
+    if (tipo !== 'payment') return ok();
+
+    // O Mercado Pago assina usando o data.id da URL.
+    const dataId = query['data.id'];
+    if (!dataId) return ok();
+
+    try {
+        WebhookSignatureValidator.validate({
+            xSignature: event.headers['x-signature'],
+            xRequestId: event.headers['x-request-id'],
+            dataId,
+            secret: MERCADO_PAGO_WEBHOOK_SECRET,
+            toleranceSeconds: 600
+        });
+    } catch (e) {
+        console.warn('webhook: assinatura recusada', e.reason || e.message);
+        return { statusCode: 401, body: '' };
     }
 
     try {
-        // 2. Configura o Mercado Pago
-        mercadopago.configure({ access_token: MERCADO_PAGO_ACCESS_TOKEN }); // <-- CORRIGIDO PARA 2 "S"s
-        
-        // 3. Pede os dados completos do pagamento
-        const infoPagamento = await mercadopago.payment.get(pagamento.data.id);
-        const { status, external_reference } = infoPagamento.body;
+        const cliente = new MercadoPagoConfig({ accessToken: MERCADO_PAGO_ACCESS_TOKEN });
+        const pagamento = await new Payment(cliente).get({ id: dataId });
 
-        // 4. VERIFICA SE O PAGAMENTO FOI APROVADO
-        if (status === 'approved' && external_reference) {
-            
-            // 5. Lê a nossa "Etiqueta" (ex: "usuario@gmail.com|3")
-            const [email, creditosCompradosStr] = external_reference.split('|');
-            const creditosComprados = parseInt(creditosCompradosStr);
+        if (pagamento.status !== 'approved') return ok();
 
-            if (!email || !creditosComprados) {
-                throw new Error("Referência externa inválida: " + external_reference);
-            }
-
-            // 6. Conecta ao Supabase
-            const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
-            
-            // 7. Pega os créditos atuais do usuário
-            let { data: usuario, error: selectError } = await supabase
-                .from('usuarios')
-                .select('id, creditos')
-                .eq('email', email)
-                .single();
-
-            if (selectError || !usuario) {
-                throw new Error("Usuário não encontrado: " + email);
-            }
-
-            // 8. SOMA os créditos
-            let novosCreditos;
-            if (creditosComprados >= 999999) {
-                novosCreditos = 999999;
-            } else {
-                const creditosAtuais = (usuario.creditos >= 999999) ? 0 : usuario.creditos;
-                novosCreditos = creditosAtuais + creditosComprados;
-            }
-
-            // 9. SALVA no banco de dados
-            const { error: updateError } = await supabase
-                .from('usuarios')
-                .update({ creditos: novosCreditos })
-                .eq('email', email);
-
-            if (updateError) {
-                throw updateError;
-            }
-
-            console.log(`SUCESSO: ${creditosComprados} créditos adicionados para ${email}`);
+        const [authUserId, planoId] = String(pagamento.external_reference || '').split('|');
+        const plano = Object.prototype.hasOwnProperty.call(PLANOS, planoId) ? PLANOS[planoId] : null;
+        if (!authUserId || !plano) {
+            console.error('webhook: referência inválida no pagamento', pagamento.id);
+            return ok();
         }
 
-        // 10. Responde "OK" para o Mercado Pago
-        return { statusCode: 200, body: 'OK' };
+        if (pagamento.currency_id !== 'BRL' || Number(pagamento.transaction_amount) < plano.preco) {
+            console.error('webhook: valor pago não confere com o plano', pagamento.id);
+            return ok();
+        }
 
-    } catch (error) {
-        console.error('Erro no Webhook:', error.message);
-        return { statusCode: 500, body: JSON.stringify({ erro: error.message }) };
+        const { data: creditou, error } = await supabaseAdmin().rpc('creditar_pagamento', {
+            p_payment_id: String(pagamento.id),
+            p_auth_user_id: authUserId,
+            p_plano_id: planoId,
+            p_creditos: plano.creditos,
+            p_valor: Number(pagamento.transaction_amount)
+        });
+        if (error) throw error;
+
+        console.log(creditou
+            ? `webhook: pagamento ${pagamento.id} creditado (${planoId})`
+            : `webhook: pagamento ${pagamento.id} já tinha sido creditado`);
+        return ok();
+    } catch (e) {
+        // 500 faz o Mercado Pago tentar de novo mais tarde.
+        console.error('webhook:', e.message);
+        return { statusCode: 500, body: '' };
     }
 };

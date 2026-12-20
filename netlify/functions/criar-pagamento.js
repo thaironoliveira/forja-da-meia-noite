@@ -1,79 +1,63 @@
-/* * ROBÔ 1: criar-pagamento.js
- * Objetivo: Cria um link de pagamento "etiquetado" no Mercado Pago.
- */
+// Cria o link de pagamento do Mercado Pago para o usuário logado.
 
-const { createClient } = require('@supabase/supabase-js');
-const mercadopago = require('mercadopago');
+const { MercadoPagoConfig, Preference } = require('mercadopago');
+const { json, erro, lerCorpo } = require('../lib/http');
+const { usuarioDoToken, perfilDoUsuario } = require('../lib/supabase');
+const { PLANOS } = require('../lib/planos');
 
-// Pega as senhas do Netlify
-const {
-    SUPABASE_URL,
-    SUPABASE_SERVICE_KEY,
-    MERCADO_PAGO_ACCESS_TOKEN // Nome correto com 2 "S"s
-    // A variável NETLIFY_SITE_URL foi removida
-} = process.env;
+// SITE_URL pode ser definido à mão; senão usa a URL que o próprio Netlify informa.
+function urlDoSite() {
+    return (process.env.SITE_URL || process.env.URL || '').replace(/\/$/, '');
+}
 
-// ***** A CORREÇÃO ESTÁ AQUI *****
-// Colocamos seu link "chumbado" (hardcoded) para garantir que funcione
-const MEU_SITE_URL = "https://luxury-sfogliatella-c08e2d.netlify.app";
+exports.handler = async function (event) {
+    if (event.httpMethod !== 'POST') return erro(405, 'Método não permitido.');
 
-exports.handler = async function(event, context) {
-    
-    // 1. Pega os dados do Frontend
-    const { email, planoId } = JSON.parse(event.body);
-    if (!email || !planoId) {
-        return { statusCode: 400, body: JSON.stringify({ erro: 'Dados inválidos.' }) };
-    }
+    const corpo = lerCorpo(event);
+    if (!corpo) return erro(400, 'Pedido inválido.');
 
-    // 2. Define nossos planos
-    const planos = {
-        'plano_1': { nome: '1 Crédito - Forja da Meia Noite', preco: 7.00, creditos: 1 },
-        'plano_2': { nome: '3 Créditos - Forja da Meia Noite', preco: 14.00, creditos: 3 },
-        'plano_3': { nome: 'Acesso Mestre (Ilimitado)', preco: 57.00, creditos: 999999 }
-    };
+    const planoId = corpo.planoId;
+    const plano = Object.prototype.hasOwnProperty.call(PLANOS, planoId) ? PLANOS[planoId] : null;
+    if (!plano) return erro(404, 'Plano não encontrado.');
 
-    const plano = planos[planoId];
-    if (!plano) {
-        return { statusCode: 404, body: JSON.stringify({ erro: 'Plano não encontrado.' }) };
+    const site = urlDoSite();
+    const { MERCADO_PAGO_ACCESS_TOKEN } = process.env;
+    if (!site || !MERCADO_PAGO_ACCESS_TOKEN) {
+        console.error('criar-pagamento: SITE_URL/URL ou MERCADO_PAGO_ACCESS_TOKEN ausentes');
+        return erro(500, 'Pagamento indisponível no momento.');
     }
 
     try {
-        // 3. Configura o Mercado Pago com nossa senha
-        mercadopago.configure({
-            access_token: MERCADO_PAGO_ACCESS_TOKEN 
-        });
+        const authUser = await usuarioDoToken(event);
+        if (!authUser) return erro(401, 'Faça login novamente.');
+        await perfilDoUsuario(authUser); // garante que a conta existe antes de pagar
 
-        // 4. Cria a "preferência de pagamento"
-        let preference = {
-            items: [
-                {
+        const cliente = new MercadoPagoConfig({ accessToken: MERCADO_PAGO_ACCESS_TOKEN });
+        const preferencia = await new Preference(cliente).create({
+            body: {
+                items: [{
+                    id: planoId,
                     title: plano.nome,
                     unit_price: plano.preco,
                     quantity: 1,
-                }
-            ],
-            external_reference: `${email}|${plano.creditos}`,
-            
-            // ***** USA A VARIÁVEL "CHUMBADA" *****
-            back_urls: {
-                success: `${MEU_SITE_URL}/gerador.html?pagamento=sucesso`,
-                failure: `${MEU_SITE_URL}/pagamento.html?pagamento=falha`,
-            },
-            auto_return: "approved", 
-            notification_url: `${MEU_SITE_URL}/.netlify/functions/processar-pagamento`
-        };
+                    currency_id: 'BRL'
+                }],
+                payer: { email: authUser.email },
+                // Só o id interno do usuário e o plano. Sem e-mail e sem quantidade de créditos.
+                external_reference: `${authUser.id}|${planoId}`,
+                back_urls: {
+                    success: `${site}/gerador.html?pagamento=sucesso`,
+                    failure: `${site}/pagamento.html?pagamento=falha`,
+                    pending: `${site}/gerador.html?pagamento=pendente`
+                },
+                auto_return: 'approved',
+                notification_url: `${site}/.netlify/functions/processar-pagamento`
+            }
+        });
 
-        // 5. Envia o pedido ao Mercado Pago
-        const response = await mercadopago.preferences.create(preference);
-
-        // 6. Devolve o Link de Pagamento para o Frontend
-        return {
-            statusCode: 200,
-            body: JSON.stringify({ link_pagamento: response.body.init_point })
-        };
-
-    } catch (error) {
-        console.error('Erro ao criar pagamento:', error.message);
-        return { statusCode: 500, body: JSON.stringify({ erro: error.message }) };
+        return json(200, { link_pagamento: preferencia.init_point });
+    } catch (e) {
+        console.error('criar-pagamento:', e.message);
+        return erro(500, 'Não foi possível criar o pagamento. Tente novamente.');
     }
 };

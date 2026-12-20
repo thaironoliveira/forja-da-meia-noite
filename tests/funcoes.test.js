@@ -1,0 +1,149 @@
+// Testa as funções do Netlify com Supabase e Mercado Pago simulados.
+const test = require('node:test');
+const assert = require('node:assert');
+const crypto = require('node:crypto');
+const path = require('node:path');
+
+process.env.SUPABASE_URL = 'https://exemplo.supabase.co';
+process.env.SUPABASE_SERVICE_KEY = 'service';
+process.env.MERCADO_PAGO_ACCESS_TOKEN = 'mp';
+process.env.MERCADO_PAGO_WEBHOOK_SECRET = 'segredo';
+process.env.URL = 'https://forja.example';
+
+// ---- Supabase falso ----
+const db = { perfil: null, saldo: 0, rpcs: [] };
+const libSupabase = require.resolve('../netlify/lib/supabase');
+require.cache[libSupabase] = {
+    id: libSupabase, filename: libSupabase, loaded: true,
+    exports: {
+        supabaseAdmin: () => ({
+            rpc: async (nome, args) => {
+                db.rpcs.push({ nome, args });
+                if (nome === 'gastar_credito') {
+                    if (db.saldo <= 0) return { data: null, error: null };
+                    db.saldo -= 1;
+                    return { data: db.saldo, error: null };
+                }
+                return { data: true, error: null };
+            }
+        }),
+        usuarioDoToken: async (event) =>
+            event.headers.authorization === 'Bearer valido' ? { id: 'uuid-1', email: 'a@b.com' } : null,
+        perfilDoUsuario: async () => db.perfil,
+        ehPremium: (p) => Boolean(p.is_admin) || p.creditos >= 999999
+    }
+};
+
+// ---- Mercado Pago falso (mantém o validador de assinatura real) ----
+const mpReal = require('mercadopago');
+const mpPath = require.resolve('mercadopago');
+let pagamentoFalso = null;
+require.cache[mpPath].exports = {
+    ...mpReal,
+    MercadoPagoConfig: function () {},
+    Payment: function () { this.get = async () => pagamentoFalso; },
+    Preference: function () { this.create = async () => ({ init_point: 'https://mp.example/pagar' }); }
+};
+
+const fn = (nome) => require(path.join('..', 'netlify', 'functions', nome)).handler;
+
+function evento({ method = 'POST', token, body, headers = {}, query = {} } = {}) {
+    return {
+        httpMethod: method,
+        headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
+        queryStringParameters: query,
+        body: body === undefined ? undefined : JSON.stringify(body)
+    };
+}
+
+test('gerar-sigilo: sem login dá 401', async () => {
+    const r = await fn('gerar-sigilo')(evento({ body: { texto: 'abc', metodo: 'roda' } }));
+    assert.strictEqual(r.statusCode, 401);
+});
+
+test('gerar-sigilo: sem crédito dá 402 e não entrega o desenho', async () => {
+    db.perfil = { creditos: 0, is_admin: false }; db.saldo = 0;
+    const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'roda' } }));
+    assert.strictEqual(r.statusCode, 402);
+    assert.ok(!r.body.includes('<svg'));
+});
+
+test('gerar-sigilo: com crédito desconta 1 e entrega o SVG', async () => {
+    db.perfil = { creditos: 2, is_admin: false }; db.saldo = 2;
+    const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'roda' } }));
+    assert.strictEqual(r.statusCode, 200);
+    const corpo = JSON.parse(r.body);
+    assert.strictEqual(corpo.creditos, 1);
+    assert.ok(corpo.svg.startsWith('<svg'));
+});
+
+test('gerar-sigilo: admin não gasta crédito', async () => {
+    db.perfil = { creditos: 0, is_admin: true }; db.rpcs = [];
+    const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'roda' } }));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(db.rpcs.length, 0);
+});
+
+test('gerar-sigilo: texto sem consoante é recusado antes de cobrar', async () => {
+    db.perfil = { creditos: 2, is_admin: false }; db.saldo = 2; db.rpcs = [];
+    const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'aei', metodo: 'roda' } }));
+    assert.strictEqual(r.statusCode, 400);
+    assert.strictEqual(db.rpcs.length, 0);
+});
+
+test('criar-pagamento: plano inexistente ou "__proto__" é recusado', async () => {
+    for (const planoId of ['plano_9', '__proto__', 'constructor']) {
+        const r = await fn('criar-pagamento')(evento({ token: 'valido', body: { planoId } }));
+        assert.strictEqual(r.statusCode, 404, planoId);
+    }
+});
+
+test('criar-pagamento: logado recebe o link', async () => {
+    db.perfil = { creditos: 0, is_admin: false };
+    const r = await fn('criar-pagamento')(evento({ token: 'valido', body: { planoId: 'plano_1' } }));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(JSON.parse(r.body).link_pagamento, 'https://mp.example/pagar');
+});
+
+function assinar(dataId, requestId, ts, segredo = 'segredo') {
+    const manifesto = `id:${dataId};request-id:${requestId};ts:${ts};`;
+    const hash = crypto.createHmac('sha256', segredo).update(manifesto).digest('hex');
+    return `ts=${ts},v1=${hash}`;
+}
+
+function webhook(dataId, assinatura) {
+    return evento({
+        body: { type: 'payment', data: { id: dataId } },
+        query: { type: 'payment', 'data.id': dataId },
+        headers: { 'x-signature': assinatura, 'x-request-id': 'req-1' }
+    });
+}
+
+test('webhook: assinatura falsa é recusada e nada é creditado', async () => {
+    db.rpcs = [];
+    const ts = String(Date.now());
+    const r = await fn('processar-pagamento')(webhook('123', assinar('123', 'req-1', ts, 'errado')));
+    assert.strictEqual(r.statusCode, 401);
+    assert.strictEqual(db.rpcs.length, 0);
+});
+
+test('webhook: pagamento aprovado e assinado credita pelo RPC idempotente', async () => {
+    db.rpcs = [];
+    pagamentoFalso = { id: 123, status: 'approved', external_reference: 'uuid-1|plano_2', transaction_amount: 14, currency_id: 'BRL' };
+    const ts = String(Date.now());
+    const r = await fn('processar-pagamento')(webhook('123', assinar('123', 'req-1', ts)));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(db.rpcs[0].nome, 'creditar_pagamento');
+    assert.deepStrictEqual(db.rpcs[0].args, {
+        p_payment_id: '123', p_auth_user_id: 'uuid-1', p_plano_id: 'plano_2', p_creditos: 3, p_valor: 14
+    });
+});
+
+test('webhook: valor pago menor que o plano não credita', async () => {
+    db.rpcs = [];
+    pagamentoFalso = { id: 124, status: 'approved', external_reference: 'uuid-1|plano_3', transaction_amount: 7, currency_id: 'BRL' };
+    const ts = String(Date.now());
+    const r = await fn('processar-pagamento')(webhook('124', assinar('124', 'req-1', ts)));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(db.rpcs.length, 0);
+});

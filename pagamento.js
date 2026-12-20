@@ -1,0 +1,47 @@
+// Página de planos: cria o link de pagamento para o usuário logado.
+
+const btnsPagamento = document.querySelectorAll('.btn-pagar');
+const msgStatus = document.getElementById('msgStatus');
+
+function travar(travado) {
+    btnsPagamento.forEach((b) => { b.disabled = travado; });
+}
+
+// Volta do Mercado Pago pelo botão "voltar" do navegador: destrava os botões.
+window.addEventListener('pageshow', () => {
+    travar(false);
+    msgStatus.textContent = '';
+    if (new URLSearchParams(window.location.search).get('pagamento') === 'falha') {
+        msgStatus.style.color = '#FF5555';
+        msgStatus.textContent = 'O pagamento não foi concluído. Você pode tentar de novo.';
+    }
+});
+
+Forja.sessao().then((s) => {
+    if (!s) window.location.href = 'index.html';
+}).catch(() => {
+    msgStatus.style.color = '#FF5555';
+    msgStatus.textContent = 'Serviço indisponível no momento.';
+    travar(true);
+});
+
+btnsPagamento.forEach((botao) => {
+    botao.addEventListener('click', async () => {
+        travar(true);
+        msgStatus.style.color = '#D4AF37';
+        msgStatus.textContent = 'Conectando ao Mercado Pago...';
+
+        try {
+            const data = await Forja.api('criar-pagamento', {
+                method: 'POST',
+                body: { planoId: botao.dataset.planoId }
+            });
+            msgStatus.textContent = 'Redirecionando para o pagamento...';
+            window.location.href = data.link_pagamento;
+        } catch (error) {
+            msgStatus.style.color = '#FF5555';
+            msgStatus.textContent = error.message;
+            travar(false);
+        }
+    });
+});
