@@ -7,6 +7,10 @@ alter table public.usuarios
   add column if not exists auth_user_id uuid unique references auth.users (id) on delete set null,
   add column if not exists is_admin boolean not null default false;
 
+-- Créditos nunca nulos (evita NULL + 3 = NULL).
+update public.usuarios set creditos = 0 where creditos is null;
+alter table public.usuarios alter column creditos set default 0, alter column creditos set not null;
+
 -- Um e-mail por usuário (necessário para ligar contas antigas sem ambiguidade).
 create unique index if not exists usuarios_email_unico on public.usuarios (lower(email));
 
@@ -86,7 +90,7 @@ begin
   update usuarios
      set creditos = case
            when p_creditos >= 999999 or creditos >= 999999 then 999999
-           else creditos + p_creditos
+           else coalesce(creditos, 0) + p_creditos
          end
    where auth_user_id = p_auth_user_id;
 

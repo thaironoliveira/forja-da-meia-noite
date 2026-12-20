@@ -62,16 +62,19 @@ async function perfilDoUsuario(authUser) {
     if (error) throw error;
     if (perfil) return perfil;
 
-    ({ data: perfil, error } = await db
-        .from('usuarios')
-        .insert({
-            auth_user_id: authUser.id,
-            email,
-            nome: textoCurto(meta.nome, 120),
-            whatsapp: textoCurto(meta.whatsapp, 30)
-        })
-        .select(CAMPOS)
-        .single());
+    const novo = {
+        auth_user_id: authUser.id,
+        email,
+        nome: textoCurto(meta.nome, 120),
+        whatsapp: textoCurto(meta.whatsapp, 30)
+    };
+    ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());
+
+    // O WhatsApp é único na tabela: se já estiver em outra conta, cria sem ele.
+    if (error && error.code === '23505' && novo.whatsapp) {
+        novo.whatsapp = null;
+        ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());
+    }
     if (error) throw error;
     return perfil;
 }
