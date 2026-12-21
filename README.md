@@ -1,3 +1,39 @@
-# forja-da-meia-noite
-Site para criação de sigilos.
-Este é o meu repositório para experimentar com agentes de IA e projetos no gitthub.
+# Forja da Meia-Noite
+
+Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e o download em SVG usam créditos Premium, vendidos pelo Mercado Pago.
+
+## Como funciona
+
+- **Site:** HTML, CSS e JS puros, hospedados no Netlify.
+- **Login:** Supabase Auth com link mágico no e-mail (sem senha).
+- **Servidor:** funções do Netlify em `netlify/functions/`, com código compartilhado em `netlify/lib/`.
+  - `config`: entrega a URL e a chave pública (anon) do Supabase ao navegador.
+  - `perfil`: créditos e status do usuário logado.
+  - `gerar-sigilo`: desconta 1 crédito e devolve o sigilo Premium em SVG.
+  - `criar-pagamento`: cria o link do Mercado Pago.
+  - `processar-pagamento`: webhook do Mercado Pago (assinatura conferida, crédito uma vez só).
+- **Banco:** Supabase, tabelas `usuarios` e `pagamentos`. As tabelas ficam fechadas para o navegador; só o servidor acessa.
+
+## Colocar no ar
+
+1. **Supabase**
+   - Reative o projeto se estiver pausado.
+   - Rode `supabase/migrations/20261220000000_seguranca.sql` no SQL Editor.
+   - Para virar admin, rode a linha do fim do arquivo com o seu e-mail.
+   - Em Authentication > URL Configuration, ponha a URL do site em **Site URL** e `https://SEU-SITE/gerador.html` em **Redirect URLs**.
+2. **Netlify** > Site configuration > Environment variables:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY` (chave pública "anon"/"publishable")
+   - `SUPABASE_SERVICE_KEY` (chave "service_role"; nunca vai para o navegador)
+   - `MERCADO_PAGO_ACCESS_TOKEN`
+   - `MERCADO_PAGO_WEBHOOK_SECRET` (Mercado Pago > Suas integrações > Webhooks > "Assinatura secreta")
+   - `SITE_URL` (opcional; se ficar vazio usa a URL do Netlify)
+   - Depois de criar ou mudar uma variável, faça um novo deploy: as funções só leem as variáveis no deploy.
+3. **Mercado Pago:** em Webhooks, cadastre `https://SEU-SITE/.netlify/functions/processar-pagamento` com o evento **Pagamentos**.
+
+## Testes
+
+```
+npm install
+npm test
+```

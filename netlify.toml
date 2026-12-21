@@ -1,6 +1,38 @@
-# Este é o "mapa" que diz ao Netlify
-# onde encontrar nossos "robôs" (Funções Serverless)
+# Configuração do Netlify
 
 [build]
-  # Esta é a pasta onde nossos robôs vão morar
+  # Pasta das funções serverless (o código compartilhado fica em netlify/lib)
   functions = "netlify/functions/"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Cabeçalhos de segurança para todas as páginas
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000"
+
+# Código do servidor e a migração não precisam ser servidos como arquivos do site
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/tests/*"
+  to = "/404"
+  status = 404
+  force = true

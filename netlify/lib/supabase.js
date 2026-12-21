@@ -1,0 +1,97 @@
+// Acesso ao Supabase pelo servidor e identificação do usuário pelo token de login.
+
+const { createClient } = require('@supabase/supabase-js');
+const { ILIMITADO } = require('./planos');
+
+let cliente;
+
+function supabaseAdmin() {
+    if (!cliente) {
+        const { SUPABASE_URL, SUPABASE_SERVICE_KEY } = process.env;
+        if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) {
+            throw new Error('SUPABASE_URL ou SUPABASE_SERVICE_KEY não configurados');
+        }
+        cliente = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false }
+        });
+    }
+    return cliente;
+}
+
+function lerToken(event) {
+    const cabecalho = event.headers.authorization || event.headers.Authorization || '';
+    const [tipo, token] = cabecalho.split(' ');
+    return tipo === 'Bearer' && token ? token : null;
+}
+
+// Confere o token com o Supabase Auth. Retorna o usuário do Auth ou null.
+async function usuarioDoToken(event) {
+    const token = lerToken(event);
+    if (!token) return null;
+    const { data, error } = await supabaseAdmin().auth.getUser(token);
+    if (error || !data || !data.user || !data.user.email) return null;
+    return data.user;
+}
+
+const CAMPOS = 'id, email, creditos, is_admin, auth_user_id';
+
+// Busca a linha de "usuarios" do dono do token. Se for o primeiro acesso,
+// liga uma conta antiga com o mesmo e-mail (preserva créditos já comprados)
+// ou cria uma nova.
+async function perfilDoUsuario(authUser) {
+    const db = supabaseAdmin();
+
+    let { data: perfil, error } = await db
+        .from('usuarios').select(CAMPOS)
+        .eq('auth_user_id', authUser.id)
+        .maybeSingle();
+    if (error) throw error;
+    if (perfil) return perfil;
+
+    const email = authUser.email.toLowerCase();
+    const meta = authUser.user_metadata || {};
+
+    // O e-mail foi confirmado pelo link mágico, então é seguro ligar a conta antiga.
+    ({ data: perfil, error } = await db
+        .from('usuarios')
+        .update({ auth_user_id: authUser.id })
+        .ilike('email', escaparLike(email))
+        .is('auth_user_id', null)
+        .select(CAMPOS)
+        .maybeSingle());
+    if (error) throw error;
+    if (perfil) return perfil;
+
+    const novo = {
+        auth_user_id: authUser.id,
+        email,
+        nome: textoCurto(meta.nome, 120),
+        whatsapp: textoCurto(meta.whatsapp, 30)
+    };
+    ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());
+
+    // O WhatsApp é único na tabela: se já estiver em outra conta, cria sem ele.
+    if (error && error.code === '23505' && novo.whatsapp) {
+        novo.whatsapp = null;
+        ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());
+    }
+    if (error) throw error;
+    return perfil;
+}
+
+// Impede que "_" ou "%" num e-mail virem curingas e casem com o e-mail de outra pessoa.
+function escaparLike(texto) {
+    return texto.replace(/[\\%_]/g, (c) => '\\' + c);
+}
+
+function textoCurto(valor, max) {
+    if (typeof valor !== 'string') return null;
+    const limpo = valor.trim().slice(0, max);
+    return limpo || null;
+}
+
+function ehPremium(perfil) {
+    return Boolean(perfil.is_admin) || perfil.creditos >= ILIMITADO;
+}
+
+module.exports = { supabaseAdmin, usuarioDoToken, perfilDoUsuario, ehPremium };
