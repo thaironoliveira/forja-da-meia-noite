@@ -72,3 +72,13 @@ test('prévia é borrada, tem marca d\'água e não traz o traço verdadeiro', (
     assert.ok(previa.includes('FORJA DA MEIA NOITE'));
     assert.ok(!previa.includes(caminhoReal));
 });
+
+
+test('cor e fundo mudam o SVG; valores fora da lista dão erro', () => {
+    const { svg } = gerarSvg('Maria', 'roda', { cor: 'vermelho', fundo: 'claro' });
+    assert.ok(svg.includes('#C0282D'));
+    assert.ok(svg.includes('<rect width="300" height="300" fill="#F7F3EA"/>'));
+    assert.ok(!gerarSvg('Maria', 'roda').svg.includes('<rect'));
+    assert.throws(() => gerarSvg('Maria', 'roda', { cor: 'rosa' }));
+    assert.throws(() => gerarSvg('Maria', 'roda', { fundo: 'xadrez' }));
+});

@@ -1,0 +1,101 @@
+/* Página inicial (landing) e páginas de texto: complementa style.css */
+body.pagina-inicio, body.pagina-texto {
+    justify-content: flex-start;
+    gap: 30px;
+}
+
+.hero {
+    text-align: center;
+    max-width: 600px;
+    padding: 40px 10px 10px;
+}
+.hero h1 { font-family: Georgia, serif; font-size: 2.4em; }
+.hero-frase { font-size: 1.2em; color: #CCC; margin-bottom: 25px; }
+.btn-hero {
+    display: inline-block;
+    padding: 14px 24px;
+    background: #D4AF37;
+    color: #121212;
+    font-weight: bold;
+    border-radius: 6px;
+    text-decoration: none;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+}
+.btn-hero:hover { background: #FFD700; }
+
+.bloco {
+    width: 100%;
+    max-width: 600px;
+    background: #1A1A1A;
+    border: 1px solid #333;
+    border-radius: 10px;
+    padding: 20px 25px;
+    box-sizing: border-box;
+}
+.bloco h2, .titulo-entrar { color: #D4AF37; margin-top: 0; font-family: Georgia, serif; }
+.titulo-entrar { text-align: center; }
+.passos { padding-left: 20px; line-height: 1.6; }
+.aviso-inicio, .nota { font-size: 0.9em; color: #AAA; }
+
+.exemplos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+}
+.exemplos figure { margin: 0; text-align: center; }
+.exemplos img {
+    width: 150px;
+    height: 150px;
+    border-radius: 8px;
+    border: 1px solid #3a3220;
+}
+.exemplos figcaption { font-size: 0.85em; margin-top: 6px; }
+.tag-gratis, .tag-premium {
+    display: inline-block;
+    font-size: 0.75em;
+    padding: 1px 6px;
+    border-radius: 10px;
+    margin-left: 3px;
+}
+.tag-gratis { background: #1f3b24; color: #8fd99b; }
+.tag-premium { background: #3a3220; color: #D4AF37; }
+
+.planos-inicio {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+.plano-inicio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 6px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    font-size: 0.85em;
+    text-align: center;
+}
+.plano-inicio.destaque { border-color: #D4AF37; }
+.plano-preco { font-size: 1.4em; font-weight: bold; color: #D4AF37; }
+
+.consentimento { font-size: 0.8em; color: #999; text-align: center; margin-top: 15px; }
+.consentimento a, .texto a { color: #D4AF37; }
+
+/* Páginas de privacidade e termos */
+.texto {
+    width: 100%;
+    max-width: 700px;
+    line-height: 1.6;
+}
+.texto h1 { text-align: left; font-family: Georgia, serif; }
+.texto h2 { color: #D4AF37; font-size: 1.15em; margin-top: 28px; }
+.texto .atualizado { color: #888; font-size: 0.85em; }
+.voltar { color: #D4AF37; }
+
+@media (max-width: 480px) {
+    .hero h1 { font-size: 1.9em; }
+    .planos-inicio { grid-template-columns: 1fr; }
+    .bloco { padding: 16px; }
+}

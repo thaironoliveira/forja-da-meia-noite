@@ -11,12 +11,35 @@ process.env.MERCADO_PAGO_WEBHOOK_SECRET = 'segredo';
 process.env.URL = 'https://forja.example';
 
 // ---- Supabase falso ----
-const db = { perfil: null, saldo: 0, rpcs: [] };
+const db = { perfil: null, saldo: 0, rpcs: [], historico: [], apagados: [], authApagados: [] };
+
+// Imita o encadeamento do supabase-js o suficiente para estas funções.
+function consulta(tabela) {
+    const filtros = {};
+    const q = {
+        insert: async (linha) => { if (tabela === 'sigilos') db.historico.push(linha); return { error: null }; },
+        select: () => q,
+        delete: () => { q.apagar = true; return q; },
+        eq: (campo, valor) => { filtros[campo] = valor; return q; },
+        order: () => q,
+        limit: async () => ({
+            data: db.historico.filter((h) => h.auth_user_id === filtros.auth_user_id),
+            error: null
+        }),
+        then: (resolve) => {
+            if (q.apagar) db.apagados.push({ tabela, ...filtros });
+            resolve({ error: null });
+        }
+    };
+    return q;
+}
 const libSupabase = require.resolve('../netlify/lib/supabase');
 require.cache[libSupabase] = {
     id: libSupabase, filename: libSupabase, loaded: true,
     exports: {
         supabaseAdmin: () => ({
+            from: consulta,
+            auth: { admin: { deleteUser: async (id) => { db.authApagados.push(id); return { error: null }; } } },
             rpc: async (nome, args) => {
                 db.rpcs.push({ nome, args });
                 if (nome === 'gastar_credito') {
@@ -172,4 +195,40 @@ test('gerar-sigilo: planetário com crédito desconta e entrega', async () => {
     const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'planetaria', planeta: 'marte' } }));
     assert.strictEqual(r.statusCode, 200);
     assert.strictEqual(JSON.parse(r.body).creditos, 0);
+});
+
+
+test('gerar-sigilo: guarda no histórico e meus-sigilos devolve só os do usuário', async () => {
+    db.perfil = { creditos: 1, is_admin: false }; db.saldo = 1; db.historico = [];
+    db.historico.push({ auth_user_id: 'outra-pessoa', texto: 'x' });
+    const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'Maria', metodo: 'roda', cor: 'prata', fundo: 'escuro' } }));
+    assert.strictEqual(r.statusCode, 200);
+    const meus = await fn('meus-sigilos')(evento({ method: 'GET', token: 'valido' }));
+    const lista = JSON.parse(meus.body).sigilos;
+    assert.strictEqual(lista.length, 1);
+    assert.strictEqual(lista[0].cor, 'prata');
+    assert.ok(lista[0].svg.includes('#C9CED6'));
+});
+
+test('gerar-sigilo e previa: cor ou fundo fora da lista são recusados', async () => {
+    db.perfil = { creditos: 1, is_admin: false }; db.saldo = 1; db.rpcs = [];
+    for (const nome of ['gerar-sigilo', 'previa-sigilo']) {
+        let r = await fn(nome)(evento({ token: 'valido', body: { texto: 'abc', metodo: 'roda', cor: '"/><script>' } }));
+        assert.strictEqual(r.statusCode, 400, nome);
+        r = await fn(nome)(evento({ token: 'valido', body: { texto: 'abc', metodo: 'roda', fundo: 'rosa' } }));
+        assert.strictEqual(r.statusCode, 400, nome);
+    }
+    assert.strictEqual(db.rpcs.length, 0);
+});
+
+test('apagar-conta: exige confirmação e login, e apaga perfil e login', async () => {
+    let r = await fn('apagar-conta')(evento({ token: 'valido', body: {} }));
+    assert.strictEqual(r.statusCode, 400);
+    r = await fn('apagar-conta')(evento({ body: { confirmacao: 'APAGAR' } }));
+    assert.strictEqual(r.statusCode, 401);
+    db.apagados = []; db.authApagados = [];
+    r = await fn('apagar-conta')(evento({ token: 'valido', body: { confirmacao: 'APAGAR' } }));
+    assert.strictEqual(r.statusCode, 200);
+    assert.deepStrictEqual(db.apagados, [{ tabela: 'usuarios', auth_user_id: 'uuid-1' }]);
+    assert.deepStrictEqual(db.authApagados, ['uuid-1']);
 });

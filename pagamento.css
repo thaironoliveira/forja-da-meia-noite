@@ -134,4 +134,4 @@ h1 {
     color: #555;
     font-size: 0.8em;
     padding-top: 30px; /* Dá um espaço acima do rodapé */
-}
+}.site-footer a { color: #888; }
