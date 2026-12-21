@@ -3,21 +3,22 @@
 
 const { json, erro, lerCorpo } = require('../lib/http');
 const { supabaseAdmin, usuarioDoToken, perfilDoUsuario, ehPremium } = require('../lib/supabase');
-const { gerarSvg, METODOS, MAX_TEXTO } = require('../lib/sigilo');
+const { gerarSvg, METODOS, PLANETAS, MAX_TEXTO } = require('../lib/sigilo');
 
 exports.handler = async function (event) {
     if (event.httpMethod !== 'POST') return erro(405, 'Método não permitido.');
 
     const corpo = lerCorpo(event);
     if (!corpo) return erro(400, 'Pedido inválido.');
-    const { texto, metodo } = corpo;
+    const { texto, metodo, planeta } = corpo;
 
     if (typeof texto !== 'string' || texto.length > MAX_TEXTO) {
         return erro(400, `Digite uma intenção de até ${MAX_TEXTO} caracteres.`);
     }
     if (!METODOS.includes(metodo)) return erro(400, 'Método inválido.');
+    if (metodo === 'planetaria' && !PLANETAS.includes(planeta)) return erro(400, 'Planeta inválido.');
 
-    const sigilo = gerarSvg(texto, metodo);
+    const sigilo = gerarSvg(texto, metodo, { planeta });
     if (!sigilo.numeros.length) {
         return erro(400, 'A intenção precisa ter pelo menos uma consoante.');
     }

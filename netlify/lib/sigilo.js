@@ -1,6 +1,8 @@
 // Gera o sigilo como SVG no servidor. Fica aqui, e não no navegador,
 // para que o resultado Premium só saia depois de o crédito ser descontado.
 
+const { KAMEAS } = require('./kameas');
+
 const DOURADO = '#D4AF37';
 const TAMANHO = 300;
 const MAX_TEXTO = 200;
@@ -28,7 +30,34 @@ ORDEM_RODA.forEach((numero, i) => {
     NUMEROS_RODA[numero] = { x: CENTRO + 112 * Math.cos(angulo), y: CENTRO + 112 * Math.sin(angulo) };
 });
 
-const METODOS = ['tabela', 'roda'];
+const METODOS = ['tabela', 'roda', 'planetaria'];
+const PLANETAS = Object.keys(KAMEAS);
+
+// Quadrado planetário: a área do quadrado e o centro de cada casa.
+const KAMEA_X0 = 30;
+const KAMEA_Y0 = 45;
+const KAMEA_LADO = 240;
+
+function pontosKamea(planeta) {
+    const q = KAMEAS[planeta].quadrado;
+    const n = q.length;
+    const casa = KAMEA_LADO / n;
+    const pontos = {};
+    q.forEach((linha, i) => linha.forEach((valor, j) => {
+        pontos[valor] = { x: KAMEA_X0 + casa * (j + 0.5), y: KAMEA_Y0 + casa * (i + 0.5) };
+    }));
+    return { pontos, n, casa };
+}
+
+// Letra -> valor (A=1 ... Z=26). Se passar do maior número do quadrado,
+// soma os dígitos até caber (ex.: Q=17 no quadrado de Júpiter vira 1+7=8).
+function valorNoQuadrado(letra, maximo) {
+    let v = letra.charCodeAt(0) - 64;
+    while (v > maximo) {
+        v = String(v).split('').reduce((a, d) => a + Number(d), 0);
+    }
+    return v;
+}
 
 // Texto -> letras consoantes únicas -> números de 1 a 9.
 function processarTexto(texto) {
@@ -72,6 +101,26 @@ function fundoRoda() {
         `<g fill="${DOURADO}" font-family="Arial, sans-serif" font-weight="bold" font-size="24" text-anchor="middle" dominant-baseline="central">${numeros}</g>`;
 }
 
+function fundoKamea(planeta) {
+    const { n: ordem, casa } = pontosKamea(planeta);
+    const k = KAMEAS[planeta];
+    const linhas = [];
+    for (let i = 0; i <= ordem; i++) {
+        const p = n(KAMEA_X0 + casa * i);
+        const q = n(KAMEA_Y0 + casa * i);
+        linhas.push(`<line x1="${p}" y1="${KAMEA_Y0}" x2="${p}" y2="${KAMEA_Y0 + KAMEA_LADO}"/>`);
+        linhas.push(`<line x1="${KAMEA_X0}" y1="${q}" x2="${KAMEA_X0 + KAMEA_LADO}" y2="${q}"/>`);
+    }
+    const tamanhoFonte = Math.max(9, Math.round(casa * 0.38));
+    const numeros = [];
+    k.quadrado.forEach((linha, i) => linha.forEach((valor, j) => {
+        numeros.push(`<text x="${n(KAMEA_X0 + casa * (j + 0.5))}" y="${n(KAMEA_Y0 + casa * (i + 0.5))}">${valor}</text>`);
+    }));
+    return `<text x="150" y="24" fill="${DOURADO}" font-family="Georgia, serif" font-size="20" text-anchor="middle" dominant-baseline="central">${k.simbolo}</text>` +
+        `<g stroke="#3a3220" stroke-width="1">${linhas.join('')}</g>` +
+        `<g fill="${DOURADO}" fill-opacity="0.28" font-family="Georgia, serif" font-size="${tamanhoFonte}" text-anchor="middle" dominant-baseline="central">${numeros.join('')}</g>`;
+}
+
 function caminho(numeros, pontos) {
     const partes = [];
     for (let i = 1; i < numeros.length; i++) {
@@ -84,11 +133,54 @@ function caminho(numeros, pontos) {
     return partes.join('');
 }
 
-function gerarSvg(texto, metodo) {
+// Prévia: mexe cada ponto ao acaso. Mesmo tirando o desfoque do SVG,
+// o desenho que aparece não é o sigilo verdadeiro.
+function embaralhar(pontos, raio) {
+    const novos = {};
+    for (const [k, p] of Object.entries(pontos)) {
+        novos[k] = {
+            x: p.x + (Math.random() * 2 - 1) * raio,
+            y: p.y + (Math.random() * 2 - 1) * raio
+        };
+    }
+    return novos;
+}
+
+function marcaDagua() {
+    const linhas = [70, 150, 230].map((y) =>
+        `<text x="150" y="${y}">FORJA DA MEIA NOITE</text>`
+    ).join('');
+    return `<g fill="#FFFFFF" fill-opacity="0.22" font-family="Georgia, serif" font-weight="bold" font-size="17" letter-spacing="2" text-anchor="middle" dominant-baseline="central" transform="rotate(-30 150 150)">${linhas}</g>`;
+}
+
+// opcoes: { planeta, previa }
+function gerarSvg(texto, metodo, opcoes = {}) {
     if (!METODOS.includes(metodo)) throw new Error('metodo invalido');
-    const { letras, numeros } = processarTexto(texto);
-    const pontos = metodo === 'roda' ? PONTOS_RODA : PONTOS_TABELA;
-    const fundo = metodo === 'roda' ? fundoRoda() : fundoTabela();
+    const { previa = false } = opcoes;
+
+    let letras;
+    let numeros;
+    let pontos;
+    let fundo;
+    let raioEmbaralho;
+
+    if (metodo === 'planetaria') {
+        const planeta = opcoes.planeta;
+        if (!PLANETAS.includes(planeta)) throw new Error('planeta invalido');
+        const kamea = pontosKamea(planeta);
+        letras = processarTexto(texto).letras;
+        numeros = [...letras].map((l) => valorNoQuadrado(l, kamea.n * kamea.n));
+        pontos = kamea.pontos;
+        fundo = fundoKamea(planeta);
+        raioEmbaralho = kamea.casa * 0.9;
+    } else {
+        ({ letras, numeros } = processarTexto(texto));
+        pontos = metodo === 'roda' ? PONTOS_RODA : PONTOS_TABELA;
+        fundo = metodo === 'roda' ? fundoRoda() : fundoTabela();
+        raioEmbaralho = 35;
+    }
+
+    if (previa) pontos = embaralhar(pontos, raioEmbaralho);
 
     let traco = '';
     if (numeros.length) {
@@ -100,8 +192,14 @@ function gerarSvg(texto, metodo) {
             `<g fill="none" stroke="${DOURADO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${circulo}<path d="${d}"/></g>`;
     }
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TAMANHO}" height="${TAMANHO}" viewBox="0 0 ${TAMANHO} ${TAMANHO}">${fundo}${traco}</svg>`;
+    let corpo = fundo + traco;
+    if (previa) {
+        corpo = `<defs><filter id="borrar"><feGaussianBlur stdDeviation="4"/></filter></defs>` +
+            `<g filter="url(#borrar)">${corpo}</g>${marcaDagua()}`;
+    }
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TAMANHO}" height="${TAMANHO}" viewBox="0 0 ${TAMANHO} ${TAMANHO}">${corpo}</svg>`;
     return { svg, letras, numeros };
 }
 
-module.exports = { gerarSvg, processarTexto, METODOS, MAX_TEXTO };
+module.exports = { gerarSvg, processarTexto, valorNoQuadrado, METODOS, PLANETAS, MAX_TEXTO };
