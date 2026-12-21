@@ -30,26 +30,52 @@
         <div class="gerador-box">
             <label for="intencao">Digite sua intenção ou nome:</label>
             <input type="text" id="intencao" placeholder="Ex: Maria Padilha me dê proteção">
-            
-            <div class="opcoes-gerador">
-                <label>
+
+            <fieldset class="estilos">
+                <legend>Escolha o estilo</legend>
+                <label class="estilo">
                     <input type="radio" id="optTabela" name="metodo" value="tabela" checked>
-                    Tabela Quadrada (Grátis)
+                    <span class="estilo-nome">Tabela Quadrada</span>
+                    <span class="gratis-tag">Grátis</span>
                 </label>
-                <label id="labelRoda"> <input type="radio" id="optRoda" name="metodo" value="roda">
-                    Roda Numérica
-                    <span class="premium-tag">Premium</span> </label>
-            </div>
-            <button id="btnGerar">Gerar Sigilo</button>
+                <label class="estilo">
+                    <input type="radio" name="metodo" value="roda">
+                    <span class="estilo-nome">Roda Numérica</span>
+                    <span class="premium-tag">Premium</span>
+                </label>
+                <label class="estilo">
+                    <input type="radio" name="metodo" value="planetaria">
+                    <span class="estilo-nome">Selo Planetário</span>
+                    <span class="premium-tag">Premium</span>
+                </label>
+            </fieldset>
+
+            <fieldset class="planetas" id="planetas" hidden>
+                <legend>Qual força rege a sua intenção?</legend>
+                <label class="planeta"><input type="radio" name="planeta" value="venus" checked><span class="planeta-simbolo">♀</span><span class="planeta-nome">Vênus</span><span class="planeta-forca">amor e atração</span></label>
+                <label class="planeta"><input type="radio" name="planeta" value="marte"><span class="planeta-simbolo">♂</span><span class="planeta-nome">Marte</span><span class="planeta-forca">proteção e corte</span></label>
+                <label class="planeta"><input type="radio" name="planeta" value="jupiter"><span class="planeta-simbolo">♃</span><span class="planeta-nome">Júpiter</span><span class="planeta-forca">prosperidade</span></label>
+                <label class="planeta"><input type="radio" name="planeta" value="sol"><span class="planeta-simbolo">☉</span><span class="planeta-nome">Sol</span><span class="planeta-forca">sucesso e caminhos</span></label>
+            </fieldset>
+
+            <button id="btnGerar">Forjar Sigilo</button>
         </div>
 
         <div class="resultado-box">
             <h3>Seu Sigilo:</h3>
-            
-            <canvas id="telaSigilo" class="metodo-tabela"></canvas> <a id="btnDownloadPNG" download="sigilo_forja_da_meia_noite.png">
+
+            <div class="tela-moldura">
+                <canvas id="telaSigilo" class="metodo-tabela"></canvas>
+                <div id="cortinaPrevia" class="cortina-previa" hidden>
+                    <p class="cortina-texto">Prévia do seu sigilo</p>
+                    <button id="btnDesbloquear" class="btn-desbloquear">Desbloquear por 1 crédito</button>
+                </div>
+            </div>
+
+            <a id="btnDownloadPNG" download="sigilo_forja_da_meia_noite.png">
                 Baixar Sigilo (PNG)
             </a>
-            
+
             <a id="btnDownloadSVG" download="sigilo_forja_da_meia_noite.svg">
                 Baixar Sigilo (SVG) <span class="premium-tag">Premium</span>
             </a>
@@ -66,7 +92,7 @@
         <button id="btnCloseModal" class="close-button">&times;</button>
         <h2>Função Premium</h2>
         <p>
-            A "Roda Numérica" e o download em "SVG" (vetor) 
+            A "Roda Numérica", o "Selo Planetário" e o download em "SVG" (vetor)
             são recursos exclusivos para membros Premium.
         </p>
         <p>

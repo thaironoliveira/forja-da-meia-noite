@@ -15,7 +15,9 @@ const debugLetrasEl = document.getElementById('debugLetras');
 const debugNumerosEl = document.getElementById('debugNumeros');
 const btnDownloadPNG = document.getElementById('btnDownloadPNG');
 const btnDownloadSVG = document.getElementById('btnDownloadSVG');
-const labelRoda = document.getElementById('labelRoda');
+const cortinaPrevia = document.getElementById('cortinaPrevia');
+const btnDesbloquear = document.getElementById('btnDesbloquear');
+const planetasBox = document.getElementById('planetas');
 const premiumModal = document.getElementById('premiumModal');
 const overlay = document.getElementById('overlay');
 const btnCloseModal = document.getElementById('btnCloseModal');
@@ -34,8 +36,20 @@ let isPremium = false;
 let creditos = 0;
 // Último resultado Premium (para não cobrar de novo pelo mesmo sigilo)
 let ultimoPremium = null; // { chave, svg }
-// Texto do sigilo que está na tela agora
-let textoAtual = '';
+// Pedido do sigilo que está na tela agora: { texto, metodo, planeta }
+let pedidoAtual = null;
+
+function chaveDo(pedido) {
+    return `${pedido.metodo}|${pedido.planeta || ''}|${pedido.texto}`;
+}
+
+function lerPedido() {
+    const metodo = document.querySelector('input[name="metodo"]:checked').value;
+    const planeta = metodo === 'planetaria'
+        ? document.querySelector('input[name="planeta"]:checked').value
+        : undefined;
+    return { texto: inputIntencao.value, metodo, planeta };
+}
 
 const veioDoPagamento = new URLSearchParams(window.location.search).get('pagamento') === 'sucesso';
 
@@ -178,11 +192,15 @@ function svgParaDataUrl(svg) {
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 
+function classeDaTela(metodo) {
+    return metodo === 'tabela' ? 'metodo-tabela' : `metodo-${metodo}`;
+}
+
 function mostrarSvgNaTela(svg, metodo) {
     return new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => {
-            tela.className = `metodo-${metodo}`;
+            tela.className = classeDaTela(metodo);
             ctx.clearRect(0, 0, tela.width, tela.height);
             ctx.drawImage(img, 0, 0, tela.width, tela.height);
             resolve();
@@ -211,16 +229,23 @@ function esconderDownloads() {
     btnDownloadSVG.removeAttribute('href');
 }
 
-// Pede ao servidor um sigilo Premium. Ele desconta 1 crédito (se não for ilimitado).
-async function pedirPremium(texto, metodo) {
-    const resultado = await Forja.api('gerar-sigilo', { method: 'POST', body: { texto, metodo } });
+function mostrarCortina(mostrar) {
+    cortinaPrevia.hidden = !mostrar;
+    btnDesbloquear.textContent = semCredito()
+        ? 'Ver planos para desbloquear'
+        : 'Desbloquear por 1 crédito';
+}
+
+// Pede ao servidor o sigilo Premium verdadeiro. Ele desconta 1 crédito (se não for ilimitado).
+async function pedirPremium(pedido) {
+    const resultado = await Forja.api('gerar-sigilo', { method: 'POST', body: pedido });
     if (resultado.premium) {
         isPremium = true;
     } else if (typeof resultado.creditos === 'number') {
         creditos = resultado.creditos;
     }
     atualizarStatusHUD();
-    ultimoPremium = { chave: `${metodo}|${texto}`, svg: resultado.svg };
+    ultimoPremium = { chave: chaveDo(pedido), svg: resultado.svg };
     liberarDownloadSVG(resultado.svg);
     return resultado;
 }
@@ -229,26 +254,51 @@ function semCredito() {
     return !isPremium && creditos <= 0;
 }
 
-/* ---------------- BOTÃO GERAR ---------------- */
+function tratarErro(error) {
+    if (error.status === 402) {
+        creditos = 0;
+        atualizarStatusHUD();
+        mostrarCortina(!cortinaPrevia.hidden);
+        abrirModalPremium();
+    } else {
+        alert(error.message);
+    }
+}
+
+function ocupado(botao, sim, texto) {
+    botao.disabled = sim;
+    if (texto) botao.textContent = texto;
+}
+
+// Revela o sigilo verdadeiro (gasta 1 crédito, exceto para ilimitado).
+async function revelar(pedido) {
+    const resultado = await pedirPremium(pedido);
+    await mostrarSvgNaTela(resultado.svg, pedido.metodo);
+    mostrarPassos(resultado.letras, resultado.numeros);
+    mostrarCortina(false);
+    liberarDownloadPNG();
+    btnDownloadSVG.style.display = 'block';
+}
+
+/* ---------------- ESTILO E PLANETA ---------------- */
+
+document.querySelectorAll('input[name="metodo"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+        planetasBox.hidden = lerPedido().metodo !== 'planetaria';
+    });
+});
+
+/* ---------------- BOTÃO FORJAR ---------------- */
 
 btnGerar.addEventListener('click', async () => {
-    const texto = inputIntencao.value;
-    const metodo = document.querySelector('input[name="metodo"]:checked').value;
-    const { letras, numeros } = processarTexto(texto);
-    mostrarPassos(letras, numeros);
+    const pedido = lerPedido();
+    const { letras, numeros } = processarTexto(pedido.texto);
     esconderDownloads();
-    textoAtual = texto;
+    mostrarCortina(false);
+    pedidoAtual = pedido;
 
-    if (metodo !== 'roda') {
-        desenharTabela(numeros);
-        liberarDownloadPNG();
-        btnDownloadSVG.style.display = 'block';
-        return;
-    }
-
-    if (semCredito()) {
-        document.getElementById('optTabela').checked = true;
-        abrirModalPremium();
+    if (pedido.metodo === 'tabela') {
+        mostrarPassos(letras, numeros);
         desenharTabela(numeros);
         liberarDownloadPNG();
         btnDownloadSVG.style.display = 'block';
@@ -260,24 +310,39 @@ btnGerar.addEventListener('click', async () => {
         return;
     }
 
-    btnGerar.disabled = true;
-    btnGerar.textContent = 'Forjando...';
+    ocupado(btnGerar, true, 'Forjando...');
     try {
-        const resultado = await pedirPremium(texto, 'roda');
-        await mostrarSvgNaTela(resultado.svg, 'roda');
-        liberarDownloadPNG();
-        btnDownloadSVG.style.display = 'block';
-    } catch (error) {
-        if (error.status === 402) {
-            creditos = 0;
-            atualizarStatusHUD();
-            abrirModalPremium();
+        if (isPremium) {
+            // Ilimitado: vai direto ao sigilo verdadeiro.
+            await revelar(pedido);
         } else {
-            alert(error.message);
+            // Os outros veem a prévia borrada antes de decidir gastar o crédito.
+            const { svg } = await Forja.api('previa-sigilo', { method: 'POST', body: pedido });
+            await mostrarSvgNaTela(svg, pedido.metodo);
+            mostrarPassos('(revelado ao desbloquear)', []);
+            mostrarCortina(true);
         }
+    } catch (error) {
+        tratarErro(error);
     } finally {
-        btnGerar.disabled = false;
-        btnGerar.textContent = 'Gerar Sigilo';
+        ocupado(btnGerar, false, 'Forjar Sigilo');
+    }
+});
+
+btnDesbloquear.addEventListener('click', async () => {
+    if (!pedidoAtual) return;
+    if (semCredito()) {
+        abrirModalPremium();
+        return;
+    }
+    ocupado(btnDesbloquear, true, 'Revelando...');
+    try {
+        await revelar(pedidoAtual);
+    } catch (error) {
+        tratarErro(error);
+    } finally {
+        ocupado(btnDesbloquear, false);
+        mostrarCortina(!cortinaPrevia.hidden);
     }
 });
 
@@ -294,11 +359,10 @@ function baixar(link) {
 
 btnDownloadSVG.addEventListener('click', async (event) => {
     event.preventDefault();
-    const texto = textoAtual;
-    const metodo = tela.classList.contains('metodo-roda') ? 'roda' : 'tabela';
+    if (!pedidoAtual) return;
 
-    // Já pago (ex.: a Roda acabou de ser gerada): baixa sem cobrar de novo.
-    if (ultimoPremium && ultimoPremium.chave === `${metodo}|${texto}`) {
+    // Já pago (ex.: Roda ou Selo recém-desbloqueado): baixa sem cobrar de novo.
+    if (ultimoPremium && ultimoPremium.chave === chaveDo(pedidoAtual)) {
         baixar(btnDownloadSVG.href);
         return;
     }
@@ -313,16 +377,10 @@ btnDownloadSVG.addEventListener('click', async (event) => {
     }
 
     try {
-        await pedirPremium(texto, metodo);
+        await pedirPremium(pedidoAtual);
         baixar(btnDownloadSVG.href);
     } catch (error) {
-        if (error.status === 402) {
-            creditos = 0;
-            atualizarStatusHUD();
-            abrirModalPremium();
-        } else {
-            alert(error.message);
-        }
+        tratarErro(error);
     }
 });
 
@@ -340,14 +398,6 @@ btnCloseModal.addEventListener('click', fecharModalPremium);
 overlay.addEventListener('click', fecharModalPremium);
 btnVerPlanos.addEventListener('click', () => {
     window.location.href = 'pagamento.html';
-});
-
-labelRoda.addEventListener('click', (event) => {
-    if (semCredito()) {
-        event.preventDefault();
-        document.getElementById('optTabela').checked = true;
-        abrirModalPremium();
-    }
 });
 
 btnSair.addEventListener('click', () => {

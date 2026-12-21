@@ -147,3 +147,29 @@ test('webhook: valor pago menor que o plano não credita', async () => {
     assert.strictEqual(r.statusCode, 200);
     assert.strictEqual(db.rpcs.length, 0);
 });
+
+test('previa-sigilo: não gasta crédito e não devolve os números', async () => {
+    db.perfil = { creditos: 0, is_admin: false }; db.saldo = 0; db.rpcs = [];
+    const r = await fn('previa-sigilo')(evento({ token: 'valido', body: { texto: 'Maria Padilha', metodo: 'planetaria', planeta: 'sol' } }));
+    assert.strictEqual(r.statusCode, 200);
+    const corpo = JSON.parse(r.body);
+    assert.ok(corpo.svg.includes('feGaussianBlur'));
+    assert.strictEqual(corpo.numeros, undefined);
+    assert.strictEqual(db.rpcs.length, 0);
+});
+
+test('previa-sigilo: sem login dá 401; tabela e planeta inválido dão 400', async () => {
+    let r = await fn('previa-sigilo')(evento({ body: { texto: 'abc', metodo: 'roda' } }));
+    assert.strictEqual(r.statusCode, 401);
+    r = await fn('previa-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'tabela' } }));
+    assert.strictEqual(r.statusCode, 400);
+    r = await fn('previa-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'planetaria', planeta: 'x' } }));
+    assert.strictEqual(r.statusCode, 400);
+});
+
+test('gerar-sigilo: planetário com crédito desconta e entrega', async () => {
+    db.perfil = { creditos: 1, is_admin: false }; db.saldo = 1;
+    const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'planetaria', planeta: 'marte' } }));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(JSON.parse(r.body).creditos, 0);
+});

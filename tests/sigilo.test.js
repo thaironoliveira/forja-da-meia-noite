@@ -31,3 +31,44 @@ test('texto do usuário nunca entra no SVG', () => {
 test('método desconhecido é recusado', () => {
     assert.throws(() => gerarSvg('abc', 'outro'));
 });
+
+const { KAMEAS } = require('../netlify/lib/kameas');
+const { valorNoQuadrado } = require('../netlify/lib/sigilo');
+
+test('todos os quadrados planetários são mágicos e completos', () => {
+    for (const [nome, k] of Object.entries(KAMEAS)) {
+        const q = k.quadrado;
+        const n = q.length;
+        const soma = (n * (n * n + 1)) / 2;
+        assert.ok(q.every((linha) => linha.reduce((a, b) => a + b) === soma), nome);
+        for (let c = 0; c < n; c++) assert.strictEqual(q.reduce((a, l) => a + l[c], 0), soma, nome);
+        assert.strictEqual(q.reduce((a, l, i) => a + l[i], 0), soma, nome);
+        assert.strictEqual(q.reduce((a, l, i) => a + l[n - 1 - i], 0), soma, nome);
+        assert.strictEqual(new Set(q.flat()).size, n * n, nome);
+    }
+});
+
+test('letra vira valor que cabe no quadrado', () => {
+    assert.strictEqual(valorNoQuadrado('A', 16), 1);
+    assert.strictEqual(valorNoQuadrado('P', 16), 16);
+    assert.strictEqual(valorNoQuadrado('Q', 16), 8); // 17 -> 1+7
+    assert.strictEqual(valorNoQuadrado('Z', 49), 26);
+});
+
+test('sigilo planetário gera SVG com o símbolo do planeta', () => {
+    for (const planeta of Object.keys(KAMEAS)) {
+        const { svg, numeros } = gerarSvg('Maria Padilha', 'planetaria', { planeta });
+        assert.ok(svg.includes(KAMEAS[planeta].simbolo));
+        assert.ok(numeros.length > 0);
+    }
+    assert.throws(() => gerarSvg('abc', 'planetaria', { planeta: 'plutao' }));
+});
+
+test('prévia é borrada, tem marca d\'água e não traz o traço verdadeiro', () => {
+    const real = gerarSvg('Maria Padilha', 'planetaria', { planeta: 'venus' }).svg;
+    const previa = gerarSvg('Maria Padilha', 'planetaria', { planeta: 'venus', previa: true }).svg;
+    const caminhoReal = real.match(/<path d="([^"]+)"/)[1];
+    assert.ok(previa.includes('feGaussianBlur'));
+    assert.ok(previa.includes('FORJA DA MEIA NOITE'));
+    assert.ok(!previa.includes(caminhoReal));
+});
