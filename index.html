@@ -3,42 +3,103 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Forja da Meia Noite - Login</title>
+    <title>Forja da Meia Noite - Sigilos de intenção</title>
+    <meta name="description" content="Transforme sua intenção ou um nome em um sigilo único: Tabela Quadrada grátis, Roda Numérica e Selo Planetário para tatuagem, altar e quadros.">
     <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="inicio.css">
 </head>
-<body>
-    <div class="login-container">
+<body class="pagina-inicio">
+    <header class="hero">
         <h1>Forja da Meia Noite</h1>
+        <p class="hero-frase">Transforme sua intenção em um sigilo único, feito só para você.</p>
+        <a href="#entrar" class="btn-hero">Forjar meu primeiro sigilo, grátis</a>
+    </header>
+
+    <section class="bloco">
+        <h2>Como funciona</h2>
+        <ol class="passos">
+            <li><strong>Escreva</strong> sua intenção ou um nome, como “Maria Padilha me dê proteção”.</li>
+            <li><strong>Escolha</strong> o estilo, a cor do traço e o fundo.</li>
+            <li><strong>Baixe</strong> o sigilo para tatuagem, quadro, altar ou papel de parede.</li>
+        </ol>
+        <p class="aviso-inicio">
+            Os sigilos daqui são uma forma de homenagem e de foco de intenção.
+            Eles <strong>não substituem</strong> os Pontos Riscados firmados por entidades.
+        </p>
+    </section>
+
+    <section class="bloco">
+        <h2>Três estilos</h2>
+        <div class="exemplos">
+            <figure>
+                <img src="img/exemplos/tabela.svg" alt="Exemplo de sigilo na Tabela Quadrada" width="150" height="150">
+                <figcaption>Tabela Quadrada <span class="tag-gratis">Grátis</span></figcaption>
+            </figure>
+            <figure>
+                <img src="img/exemplos/roda.svg" alt="Exemplo de sigilo na Roda Numérica" width="150" height="150">
+                <figcaption>Roda Numérica <span class="tag-premium">Premium</span></figcaption>
+            </figure>
+            <figure>
+                <img src="img/exemplos/planetario.svg" alt="Exemplo de Selo Planetário de Júpiter" width="150" height="150">
+                <figcaption>Selo Planetário <span class="tag-premium">Premium</span></figcaption>
+            </figure>
+        </div>
+        <p class="nota">
+            No Selo Planetário você escolhe a força que rege a intenção: Vênus (amor),
+            Marte (proteção), Júpiter (prosperidade) ou Sol (sucesso). Antes de gastar
+            um crédito você vê uma prévia do seu sigilo.
+        </p>
+    </section>
+
+    <section class="bloco">
+        <h2>Planos</h2>
+        <div class="planos-inicio">
+            <div class="plano-inicio"><span class="plano-preco">R$ 7</span><span>1 sigilo Premium</span></div>
+            <div class="plano-inicio"><span class="plano-preco">R$ 14</span><span>3 sigilos Premium</span></div>
+            <div class="plano-inicio destaque"><span class="plano-preco">R$ 57</span><span>Sigilos ilimitados</span></div>
+        </div>
+        <p class="nota">Pagamento único pelo Mercado Pago (Pix ou cartão). Sem assinatura e sem cobrança mensal.</p>
+    </section>
+
+    <div class="login-container" id="entrar">
+        <h2 class="titulo-entrar">Entrar</h2>
         <p class="subtitulo">
             Digite seu e-mail e enviaremos um link para você entrar. Sem senha.
         </p>
 
         <form id="loginForm">
             <div class="input-group">
-                <label for="nome">Nome Completo (só para 1º acesso):</label>
-                <input type="text" id="nome" name="nome">
+                <label for="nome">Nome (só no primeiro acesso):</label>
+                <input type="text" id="nome" name="nome" autocomplete="name">
             </div>
-            
+
             <div class="input-group">
                 <label for="email">E-mail (obrigatório):</label>
-                <input type="email" id="email" name="email" required>
+                <input type="email" id="email" name="email" autocomplete="email" required>
             </div>
-            
+
             <div class="input-group">
                 <label for="whatsapp">WhatsApp (opcional):</label>
-                <input type="tel" id="whatsapp" name="whatsapp" placeholder="(xx) xxxxx-xxxx">
+                <input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel" placeholder="(xx) xxxxx-xxxx">
             </div>
-            
+
             <button type="submit" class="btn-login" id="btnLogin">
                 Receber link de acesso
             </button>
+
+            <p class="consentimento">
+                Ao entrar você concorda com os <a href="termos.html">Termos de uso</a>
+                e com a <a href="privacidade.html">Política de privacidade</a>.
+            </p>
 
             <p id="formMensagem"></p>
         </form>
     </div>
 
     <footer class="site-footer">
-        © 2025 Forja da Meia Noite. Todos os direitos reservados.
+        © 2026 Forja da Meia Noite ·
+        <a href="privacidade.html">Privacidade</a> ·
+        <a href="termos.html">Termos de uso</a>
     </footer>
 
     <script src="vendor/supabase-2.120.1.js"></script>

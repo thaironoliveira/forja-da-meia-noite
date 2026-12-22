@@ -418,6 +418,88 @@ canvas.metodo-planetaria {
 .btn-desbloquear:hover { background-color: #FFD700; }
 button:disabled { opacity: 0.6; cursor: wait; }
 
+/* ---------- Cor e fundo ---------- */
+.cores, .fundos {
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 0 0 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.cores legend, .fundos legend { color: #D4AF37; font-size: 0.9em; padding: 0 5px; }
+.cor, .fundo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid #444;
+    border-radius: 20px;
+    font-size: 0.85em;
+    cursor: pointer;
+}
+.fundo input { accent-color: #D4AF37; margin: 0; }
+.cor input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cor:has(input:focus-visible) { outline: 2px solid #D4AF37; }
+.cor { position: relative; }
+.fundo small { color: #888; }
+.cor-amostra {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid #777;
+}
+.cor:has(input:checked), .fundo:has(input:checked) { border-color: #D4AF37; background: #2a2414; }
+.dica { font-size: 0.8em; color: #999; margin: 0 0 12px; }
+
+/* ---------- Histórico ---------- */
+.historico-box { margin-top: 25px; border-top: 1px solid #333; padding-top: 15px; }
+.historico-box[hidden] { display: none; }
+.historico-box h3 { color: #D4AF37; margin-bottom: 5px; }
+.historico-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 10px;
+}
+.historico-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px;
+    background: #181818;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: #E0E0E0;
+    cursor: pointer;
+    text-align: center;
+}
+.historico-item:hover { border-color: #D4AF37; }
+.historico-item img { width: 90px; height: 90px; background: #0A0A0C; border-radius: 4px; }
+.historico-texto {
+    font-size: 0.8em;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.historico-detalhe { font-size: 0.7em; color: #999; }
+
+/* ---------- Conta ---------- */
+.conta-box { margin-top: 30px; text-align: center; }
+.btn-apagar-conta {
+    background: none;
+    border: 1px solid #5a2a2a;
+    color: #c77;
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-size: 0.8em;
+    cursor: pointer;
+}
+.btn-apagar-conta:hover { background: #2a1414; }
+.site-footer a { color: #888; }
+
 /* ---------- Celular ---------- */
 @media (max-width: 480px) {
     body { padding: 10px; justify-content: flex-start; }
@@ -426,3 +508,8 @@ button:disabled { opacity: 0.6; cursor: wait; }
     .planetas { grid-template-columns: repeat(2, 1fr); }
     .estilo-nome { font-size: 0.8em; }
 }
+.cor-dourado { background: #D4AF37; }
+.cor-prata { background: #C9CED6; }
+.cor-vermelho { background: #C0282D; }
+.cor-branco { background: #F5F1E6; }
+.cor-preto { background: #141414; }

@@ -3,7 +3,16 @@
 
 const { KAMEAS } = require('./kameas');
 
-const DOURADO = '#D4AF37';
+// Cores que a pessoa pode escolher (só estas, para nada estranho entrar no SVG).
+const CORES = {
+    dourado: '#D4AF37',
+    prata: '#C9CED6',
+    vermelho: '#C0282D',
+    branco: '#F5F1E6',
+    preto: '#141414'
+};
+const FUNDOS = ['transparente', 'escuro', 'claro'];
+const COR_FUNDO = { escuro: '#0A0A0C', claro: '#F7F3EA' };
 const TAMANHO = 300;
 const MAX_TEXTO = 200;
 
@@ -74,7 +83,7 @@ function processarTexto(texto) {
 
 const n = (v) => Number(v.toFixed(2));
 
-function fundoTabela() {
+function fundoTabela(cor) {
     const linhas = [100, 200].map((p) =>
         `<line x1="${p}" y1="0" x2="${p}" y2="300"/><line x1="0" y1="${p}" x2="300" y2="${p}"/>`
     ).join('');
@@ -82,10 +91,10 @@ function fundoTabela() {
         `<text x="${p.x}" y="${p.y}">${num}</text>`
     ).join('');
     return `<g stroke="#333" stroke-width="1">${linhas}</g>` +
-        `<g fill="${DOURADO}" fill-opacity="0.3" font-family="Arial, sans-serif" font-weight="bold" font-size="20" text-anchor="middle" dominant-baseline="central">${numeros}</g>`;
+        `<g fill="${cor}" fill-opacity="0.3" font-family="Arial, sans-serif" font-weight="bold" font-size="20" text-anchor="middle" dominant-baseline="central">${numeros}</g>`;
 }
 
-function fundoRoda() {
+function fundoRoda(cor) {
     const raios = [];
     for (let i = 0; i < 9; i++) {
         const a = (i * ANGULO_FATIA - 90 - ANGULO_FATIA / 2) * (Math.PI / 180);
@@ -94,14 +103,14 @@ function fundoRoda() {
     const numeros = Object.entries(NUMEROS_RODA).map(([num, p]) =>
         `<text x="${n(p.x)}" y="${n(p.y)}">${num}</text>`
     ).join('');
-    return `<g fill="none" stroke="${DOURADO}">` +
+    return `<g fill="none" stroke="${cor}">` +
         `<circle cx="${CENTRO}" cy="${CENTRO}" r="90" stroke-width="2"/>` +
         `<circle cx="${CENTRO}" cy="${CENTRO}" r="135" stroke-width="2"/>` +
         `<g stroke-width="1">${raios.join('')}</g></g>` +
-        `<g fill="${DOURADO}" font-family="Arial, sans-serif" font-weight="bold" font-size="24" text-anchor="middle" dominant-baseline="central">${numeros}</g>`;
+        `<g fill="${cor}" font-family="Arial, sans-serif" font-weight="bold" font-size="24" text-anchor="middle" dominant-baseline="central">${numeros}</g>`;
 }
 
-function fundoKamea(planeta) {
+function fundoKamea(planeta, cor) {
     const { n: ordem, casa } = pontosKamea(planeta);
     const k = KAMEAS[planeta];
     const linhas = [];
@@ -116,9 +125,9 @@ function fundoKamea(planeta) {
     k.quadrado.forEach((linha, i) => linha.forEach((valor, j) => {
         numeros.push(`<text x="${n(KAMEA_X0 + casa * (j + 0.5))}" y="${n(KAMEA_Y0 + casa * (i + 0.5))}">${valor}</text>`);
     }));
-    return `<text x="150" y="24" fill="${DOURADO}" font-family="Georgia, serif" font-size="20" text-anchor="middle" dominant-baseline="central">${k.simbolo}</text>` +
+    return `<text x="150" y="24" fill="${cor}" font-family="Georgia, serif" font-size="20" text-anchor="middle" dominant-baseline="central">${k.simbolo}</text>` +
         `<g stroke="#3a3220" stroke-width="1">${linhas.join('')}</g>` +
-        `<g fill="${DOURADO}" fill-opacity="0.28" font-family="Georgia, serif" font-size="${tamanhoFonte}" text-anchor="middle" dominant-baseline="central">${numeros.join('')}</g>`;
+        `<g fill="${cor}" fill-opacity="0.28" font-family="Georgia, serif" font-size="${tamanhoFonte}" text-anchor="middle" dominant-baseline="central">${numeros.join('')}</g>`;
 }
 
 function caminho(numeros, pontos) {
@@ -157,6 +166,11 @@ function marcaDagua() {
 function gerarSvg(texto, metodo, opcoes = {}) {
     if (!METODOS.includes(metodo)) throw new Error('metodo invalido');
     const { previa = false } = opcoes;
+    const nomeCor = opcoes.cor || 'dourado';
+    const fundoEscolhido = opcoes.fundo || 'transparente';
+    if (!Object.prototype.hasOwnProperty.call(CORES, nomeCor)) throw new Error('cor invalida');
+    if (!FUNDOS.includes(fundoEscolhido)) throw new Error('fundo invalido');
+    const cor = CORES[nomeCor];
 
     let letras;
     let numeros;
@@ -171,12 +185,12 @@ function gerarSvg(texto, metodo, opcoes = {}) {
         letras = processarTexto(texto).letras;
         numeros = [...letras].map((l) => valorNoQuadrado(l, kamea.n * kamea.n));
         pontos = kamea.pontos;
-        fundo = fundoKamea(planeta);
+        fundo = fundoKamea(planeta, cor);
         raioEmbaralho = kamea.casa * 0.9;
     } else {
         ({ letras, numeros } = processarTexto(texto));
         pontos = metodo === 'roda' ? PONTOS_RODA : PONTOS_TABELA;
-        fundo = metodo === 'roda' ? fundoRoda() : fundoTabela();
+        fundo = metodo === 'roda' ? fundoRoda(cor) : fundoTabela(cor);
         raioEmbaralho = 35;
     }
 
@@ -188,11 +202,14 @@ function gerarSvg(texto, metodo, opcoes = {}) {
         const d = caminho(numeros, pontos);
         const circulo = `<circle cx="${n(inicio.x)}" cy="${n(inicio.y)}" r="5"/>`;
         traco =
-            `<g fill="none" stroke="${DOURADO}" stroke-opacity="0.3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${circulo}<path d="${d}"/></g>` +
-            `<g fill="none" stroke="${DOURADO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${circulo}<path d="${d}"/></g>`;
+            `<g fill="none" stroke="${cor}" stroke-opacity="0.3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${circulo}<path d="${d}"/></g>` +
+            `<g fill="none" stroke="${cor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${circulo}<path d="${d}"/></g>`;
     }
 
     let corpo = fundo + traco;
+    if (fundoEscolhido !== 'transparente') {
+        corpo = `<rect width="${TAMANHO}" height="${TAMANHO}" fill="${COR_FUNDO[fundoEscolhido]}"/>` + corpo;
+    }
     if (previa) {
         corpo = `<defs><filter id="borrar"><feGaussianBlur stdDeviation="4"/></filter></defs>` +
             `<g filter="url(#borrar)">${corpo}</g>${marcaDagua()}`;
@@ -202,4 +219,4 @@ function gerarSvg(texto, metodo, opcoes = {}) {
     return { svg, letras, numeros };
 }
 
-module.exports = { gerarSvg, processarTexto, valorNoQuadrado, METODOS, PLANETAS, MAX_TEXTO };
+module.exports = { gerarSvg, processarTexto, valorNoQuadrado, METODOS, PLANETAS, CORES, FUNDOS, MAX_TEXTO };

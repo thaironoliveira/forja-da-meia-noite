@@ -58,6 +58,23 @@
                 <label class="planeta"><input type="radio" name="planeta" value="sol"><span class="planeta-simbolo">☉</span><span class="planeta-nome">Sol</span><span class="planeta-forca">sucesso e caminhos</span></label>
             </fieldset>
 
+            <fieldset class="cores">
+                <legend>Cor do traço</legend>
+                <label class="cor"><input type="radio" name="cor" value="dourado" checked><span class="cor-amostra cor-dourado"></span>Dourado</label>
+                <label class="cor"><input type="radio" name="cor" value="prata"><span class="cor-amostra cor-prata"></span>Prata</label>
+                <label class="cor"><input type="radio" name="cor" value="vermelho"><span class="cor-amostra cor-vermelho"></span>Vermelho</label>
+                <label class="cor"><input type="radio" name="cor" value="branco"><span class="cor-amostra cor-branco"></span>Branco</label>
+                <label class="cor"><input type="radio" name="cor" value="preto"><span class="cor-amostra cor-preto"></span>Preto</label>
+            </fieldset>
+
+            <fieldset class="fundos">
+                <legend>Fundo da imagem</legend>
+                <label class="fundo"><input type="radio" name="fundo" value="transparente" checked>Transparente <small>(tatuagem, estampa)</small></label>
+                <label class="fundo"><input type="radio" name="fundo" value="escuro">Escuro <small>(papel de parede)</small></label>
+                <label class="fundo"><input type="radio" name="fundo" value="claro">Claro <small>(impressão)</small></label>
+            </fieldset>
+            <p class="dica">Escolha a cor e o fundo antes de desbloquear: o sigilo Premium sai do jeito que estiver marcado.</p>
+
             <button id="btnGerar">Forjar Sigilo</button>
         </div>
 
@@ -73,7 +90,7 @@
             </div>
 
             <a id="btnDownloadPNG" download="sigilo_forja_da_meia_noite.png">
-                Baixar Sigilo (PNG)
+                Baixar Sigilo (PNG em alta)
             </a>
 
             <a id="btnDownloadSVG" download="sigilo_forja_da_meia_noite.svg">
@@ -84,6 +101,16 @@
                 <p><strong>Letras usadas:</strong> <span id="debugLetras"></span></p>
                 <p><strong>Números:</strong> <span id="debugNumeros"></span></p>
             </div>
+        </div>
+
+        <section id="historico" class="historico-box" hidden>
+            <h3>Seus sigilos Premium</h3>
+            <p class="dica">Toque em um para ver e baixar de novo, sem gastar crédito.</p>
+            <div id="historicoLista" class="historico-lista"></div>
+        </section>
+
+        <div class="conta-box">
+            <button id="btnApagarConta" class="btn-apagar-conta" type="button">Apagar minha conta</button>
         </div>
     </div>
 
@@ -103,7 +130,9 @@
     </div>
 
     <footer class="site-footer">
-        © 2025 Forja da Meia Noite. Todos os direitos reservados.
+        © 2026 Forja da Meia Noite ·
+        <a href="privacidade.html">Privacidade</a> ·
+        <a href="termos.html">Termos de uso</a>
     </footer>
 
     <script src="vendor/supabase-2.120.1.js"></script>
