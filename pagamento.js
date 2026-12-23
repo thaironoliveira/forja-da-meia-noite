@@ -49,6 +49,7 @@ btnsPagamento.forEach((botao) => {
         } catch (error) {
             msgStatus.style.color = '#FF5555';
             msgStatus.textContent = error.message;
+            msgStatus.scrollIntoView({ block: 'center' });
             travar(false);
         }
     });
