@@ -67,6 +67,14 @@
             Digite seu e-mail e enviaremos um link para você entrar. Sem senha.
         </p>
 
+        <div id="entrarGoogle" class="entrar-google" hidden>
+            <button type="button" id="btnGoogle" class="btn-google">
+                <img src="img/google.svg" alt="" width="20" height="20">
+                Entrar com Google
+            </button>
+            <p class="ou"><span>ou receba um link por e-mail</span></p>
+        </div>
+
         <form id="loginForm">
             <div class="input-group">
                 <label for="nome">Nome (só no primeiro acesso):</label>
@@ -92,7 +100,12 @@
                 e com a <a href="privacidade.html">Política de privacidade</a>.
             </p>
 
-            <p id="formMensagem"></p>
+            <p id="formMensagem" role="status"></p>
+            <div id="avisoSpam" class="aviso-spam" hidden>
+                <strong>Não chegou em 1 minuto?</strong> Olhe também a caixa de <strong>spam</strong>
+                ou lixo eletrônico e procure por “Forja da Meia Noite”.
+                Se estiver lá, marque como <strong>“Não é spam”</strong> para o próximo chegar certo.
+            </div>
         </form>
     </div>
 

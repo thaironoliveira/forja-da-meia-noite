@@ -99,3 +99,31 @@ body.pagina-inicio, body.pagina-texto {
     .planos-inicio { grid-template-columns: 1fr; }
     .bloco { padding: 16px; }
 }
+
+/* Entrar com Google e aviso de spam */
+.btn-google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    background: #FFF;
+    color: #1F1F1F;
+    font-size: 1.05em;
+    font-weight: bold;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.btn-google:hover { background: #EEE; }
+.ou { display: flex; align-items: center; gap: 10px; color: #999; font-size: 0.85em; margin: 20px 0; }
+.ou::before, .ou::after { content: ""; flex: 1; border-top: 1px solid #444; }
+.aviso-spam {
+    border: 1px solid #D4AF37;
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 0.9em;
+    line-height: 1.5;
+}
+.btn-login:disabled { opacity: 0.6; cursor: default; }
