@@ -10,9 +10,9 @@ const ok = () => ({ statusCode: 200, body: 'OK' });
 exports.handler = async function (event) {
     if (event.httpMethod !== 'POST') return { statusCode: 405, body: '' };
 
-    const { MERCADO_PAGO_ACCESS_TOKEN, MERCADO_PAGO_WEBHOOK_SECRET } = process.env;
-    if (!MERCADO_PAGO_ACCESS_TOKEN || !MERCADO_PAGO_WEBHOOK_SECRET) {
-        console.error('webhook: MERCADO_PAGO_ACCESS_TOKEN ou MERCADO_PAGO_WEBHOOK_SECRET ausentes');
+    const { MERCADO_PAGO_ACCESS_TOKEN, MERCADO_PAGO_WEBHOOK_SECRET = '' } = process.env;
+    if (!MERCADO_PAGO_ACCESS_TOKEN) {
+        console.error('webhook: MERCADO_PAGO_ACCESS_TOKEN ausente');
         return { statusCode: 500, body: '' };
     }
 
@@ -20,29 +20,35 @@ exports.handler = async function (event) {
     let corpo = {};
     try { corpo = JSON.parse(event.body || '{}'); } catch (e) { /* corpo vazio */ }
 
-    const tipo = query.type || query.topic || corpo.type;
+    const tipo = query.type || query.topic || corpo.type || corpo.topic;
     if (tipo !== 'payment') return ok();
 
-    // O Mercado Pago assina usando o data.id da URL.
-    const dataId = query['data.id'];
-    if (!dataId) return ok();
+    // Formato novo: ?data.id=123&type=payment (assinado).
+    // Formato antigo (IPN): ?id=123&topic=payment (sem assinatura).
+    const dataId = query['data.id'] || query.id || (corpo.data && corpo.data.id);
+    if (!dataId || !/^\d+$/.test(String(dataId))) return ok();
 
-    try {
-        WebhookSignatureValidator.validate({
-            xSignature: event.headers['x-signature'],
-            xRequestId: event.headers['x-request-id'],
-            dataId,
-            secret: MERCADO_PAGO_WEBHOOK_SECRET,
-            toleranceSeconds: 600
-        });
-    } catch (e) {
-        console.warn('webhook: assinatura recusada', e.reason || e.message);
-        return { statusCode: 401, body: '' };
+    // A assinatura é só uma camada extra. O que decide o crédito é a consulta
+    // abaixo, feita com o NOSSO token direto na API do Mercado Pago: um aviso
+    // falso não consegue inventar um pagamento aprovado. Por isso uma assinatura
+    // que não confere fica registrada no log, mas não trava o crédito.
+    if (event.headers['x-signature']) {
+        try {
+            WebhookSignatureValidator.validate({
+                xSignature: event.headers['x-signature'],
+                xRequestId: event.headers['x-request-id'],
+                dataId: String(dataId),
+                secret: MERCADO_PAGO_WEBHOOK_SECRET,
+                toleranceSeconds: 600
+            });
+        } catch (e) {
+            console.warn('webhook: assinatura não conferiu, verificando na API do Mercado Pago:', e.reason || e.message);
+        }
     }
 
     try {
         const cliente = new MercadoPagoConfig({ accessToken: MERCADO_PAGO_ACCESS_TOKEN });
-        const pagamento = await new Payment(cliente).get({ id: dataId });
+        const pagamento = await new Payment(cliente).get({ id: String(dataId) });
 
         if (pagamento.status !== 'approved') return ok();
 

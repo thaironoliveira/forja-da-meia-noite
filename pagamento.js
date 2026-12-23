@@ -36,6 +36,14 @@ btnsPagamento.forEach((botao) => {
                 method: 'POST',
                 body: { planoId: botao.dataset.planoId }
             });
+            // Guarda o saldo de agora para o gerador saber quando o crédito novo chegou.
+            try {
+                const perfil = await Forja.api('perfil');
+                localStorage.setItem('forjaSaldoAntes', JSON.stringify({
+                    creditos: perfil.premium ? 'premium' : Number(perfil.creditos) || 0,
+                    em: Date.now()
+                }));
+            } catch (e) { /* sem saldo guardado, o gerador usa o saldo ao voltar */ }
             msgStatus.textContent = 'Redirecionando para o pagamento...';
             window.location.href = data.link_pagamento;
         } catch (error) {
