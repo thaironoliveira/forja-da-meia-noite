@@ -71,7 +71,11 @@ function chaveDo(p) {
     return [p.metodo, p.planeta || '', p.cor, p.fundo, p.texto].join('|');
 }
 
-const veioDoPagamento = new URLSearchParams(window.location.search).get('pagamento') === 'sucesso';
+// Volta do Mercado Pago: aprovado (sucesso) ou Pix/boleto ainda em análise (pendente).
+const voltaPagamento = new URLSearchParams(window.location.search).get('pagamento');
+const veioDoPagamento = voltaPagamento === 'sucesso' || voltaPagamento === 'pendente';
+const ESPERA_PAGAMENTO_MS = 5000;
+const TENTATIVAS_PAGAMENTO = 36; // cerca de 3 minutos
 
 /* ---------------- STATUS DO USUÁRIO ---------------- */
 
@@ -91,22 +95,43 @@ function aplicarPerfil(perfil) {
     atualizarStatusHUD();
 }
 
+// Saldo guardado pela página de planos antes de ir ao Mercado Pago (vale por 1 hora).
+function saldoAntesDoPagamento(saldoAgora) {
+    try {
+        const guardado = JSON.parse(localStorage.getItem('forjaSaldoAntes') || 'null');
+        localStorage.removeItem('forjaSaldoAntes');
+        if (guardado && Date.now() - guardado.em < 60 * 60 * 1000) return guardado.creditos;
+    } catch (e) { /* ignora */ }
+    return saldoAgora;
+}
+
 async function carregarPerfil(tentativas = 0, creditosAntes = null) {
     try {
         const perfil = await Forja.api('perfil');
         aplicarPerfil(perfil);
 
-        // Depois do pagamento o webhook pode demorar alguns segundos.
-        const mudou = creditosAntes === null || perfil.premium || perfil.creditos !== creditosAntes;
-        if (veioDoPagamento && tentativas === 0) {
-            statusTextoEl.textContent = 'Confirmando pagamento...';
-            creditosContadorEl.textContent = 'aguarde';
-            setTimeout(() => carregarPerfil(1, perfil.creditos), 3000);
-        } else if (veioDoPagamento && !mudou && tentativas < 6) {
-            setTimeout(() => carregarPerfil(tentativas + 1, creditosAntes), 3000);
-        } else if (veioDoPagamento) {
-            history.replaceState(null, '', window.location.pathname);
+        // Depois do pagamento o aviso do Mercado Pago pode demorar um pouco.
+        // A tela consulta o saldo sozinha até o crédito aparecer.
+        if (!veioDoPagamento) return;
+        if (creditosAntes === null) {
+            creditosAntes = saldoAntesDoPagamento(perfil.creditos);
         }
+        if (creditosAntes === 'premium') {
+            history.replaceState(null, '', window.location.pathname);
+            return;
+        }
+        const chegou = (perfil.premium || perfil.creditos !== creditosAntes);
+        if (chegou || tentativas >= TENTATIVAS_PAGAMENTO) {
+            history.replaceState(null, '', window.location.pathname);
+            if (!chegou) {
+                statusTextoEl.textContent = 'Pagamento em análise';
+                alert('Seu pagamento ainda está sendo confirmado pelo Mercado Pago. ' +
+                    'Os créditos entram sozinhos assim que ele for aprovado: é só abrir o site de novo daqui a pouco.');
+            }
+            return;
+        }
+        statusTextoEl.textContent = 'Confirmando pagamento...';
+        setTimeout(() => carregarPerfil(tentativas + 1, creditosAntes), ESPERA_PAGAMENTO_MS);
     } catch (error) {
         console.error('Erro ao carregar perfil:', error.message);
         statusTextoEl.textContent = 'Indisponível';

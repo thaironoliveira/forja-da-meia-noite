@@ -142,11 +142,39 @@ function webhook(dataId, assinatura) {
     });
 }
 
-test('webhook: assinatura falsa é recusada e nada é creditado', async () => {
+test('webhook: assinatura que não confere não credita aviso falso (a API é quem decide)', async () => {
     db.rpcs = [];
+    // Aviso falso: o pagamento consultado na API não está aprovado.
+    pagamentoFalso = { id: 123, status: 'pending', external_reference: 'uuid-1|plano_2', transaction_amount: 14, currency_id: 'BRL' };
     const ts = String(Date.now());
     const r = await fn('processar-pagamento')(webhook('123', assinar('123', 'req-1', ts, 'errado')));
-    assert.strictEqual(r.statusCode, 401);
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(db.rpcs.length, 0);
+});
+
+test('webhook: pagamento aprovado credita mesmo se a assinatura não conferir', async () => {
+    db.rpcs = [];
+    pagamentoFalso = { id: 125, status: 'approved', external_reference: 'uuid-1|plano_1', transaction_amount: 7, currency_id: 'BRL' };
+    const ts = String(Date.now());
+    const r = await fn('processar-pagamento')(webhook('125', assinar('125', 'req-1', ts, 'errado')));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(db.rpcs[0].args.p_payment_id, '125');
+});
+
+test('webhook: formato antigo ?id=&topic=payment também credita', async () => {
+    db.rpcs = [];
+    pagamentoFalso = { id: 126, status: 'approved', external_reference: 'uuid-1|plano_1', transaction_amount: 7, currency_id: 'BRL' };
+    const r = await fn('processar-pagamento')(evento({ query: { id: '126', topic: 'payment' } }));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(db.rpcs[0].args.p_payment_id, '126');
+});
+
+test('webhook: merchant_order e id que não é número são ignorados', async () => {
+    db.rpcs = [];
+    let r = await fn('processar-pagamento')(evento({ query: { id: '9', topic: 'merchant_order' } }));
+    assert.strictEqual(r.statusCode, 200);
+    r = await fn('processar-pagamento')(evento({ query: { id: 'abc', topic: 'payment' } }));
+    assert.strictEqual(r.statusCode, 200);
     assert.strictEqual(db.rpcs.length, 0);
 });
 
