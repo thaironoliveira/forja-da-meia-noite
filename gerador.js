@@ -10,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 const statusTextoEl = $('statusTexto');
 const creditosContadorEl = $('creditosContador');
+const creditosInfoEl = $('creditosInfo');
 const btnGerar = $('btnGerar');
 const inputIntencao = $('intencao');
 const tela = $('telaSigilo');
@@ -80,6 +81,7 @@ const TENTATIVAS_PAGAMENTO = 36; // cerca de 3 minutos
 /* ---------------- STATUS DO USUÁRIO ---------------- */
 
 function atualizarStatusHUD() {
+    creditosInfoEl.hidden = false;
     if (isPremium) {
         statusTextoEl.textContent = 'Mestre Forjador';
         creditosContadorEl.textContent = 'Ilimitado';
@@ -134,8 +136,8 @@ async function carregarPerfil(tentativas = 0, creditosAntes = null) {
         setTimeout(() => carregarPerfil(tentativas + 1, creditosAntes), ESPERA_PAGAMENTO_MS);
     } catch (error) {
         console.error('Erro ao carregar perfil:', error.message);
-        statusTextoEl.textContent = 'Indisponível';
-        creditosContadorEl.textContent = '?';
+        statusTextoEl.textContent = 'não carregou. Recarregue a página para ver seus créditos.';
+        creditosInfoEl.hidden = true;
     }
 }
 

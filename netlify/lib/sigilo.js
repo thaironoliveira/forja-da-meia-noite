@@ -206,13 +206,20 @@ function gerarSvg(texto, metodo, opcoes = {}) {
             `<g fill="none" stroke="${cor}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${circulo}<path d="${d}"/></g>`;
     }
 
+    if (previa) {
+        // O traço borra bem mais que o fundo: dá para ver o estilo, não o desenho.
+        fundo = `<g filter="url(#borrar)">${fundo}</g>`;
+        traco = `<g filter="url(#borrarTraco)">${traco}</g>`;
+    }
+
     let corpo = fundo + traco;
     if (fundoEscolhido !== 'transparente') {
         corpo = `<rect width="${TAMANHO}" height="${TAMANHO}" fill="${COR_FUNDO[fundoEscolhido]}"/>` + corpo;
     }
     if (previa) {
-        corpo = `<defs><filter id="borrar"><feGaussianBlur stdDeviation="4"/></filter></defs>` +
-            `<g filter="url(#borrar)">${corpo}</g>${marcaDagua()}`;
+        corpo = `<defs><filter id="borrar"><feGaussianBlur stdDeviation="4"/></filter>` +
+            `<filter id="borrarTraco" filterUnits="userSpaceOnUse" x="0" y="0" width="${TAMANHO}" height="${TAMANHO}">` +
+            `<feGaussianBlur stdDeviation="11"/></filter></defs>${corpo}${marcaDagua()}`;
     }
 
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TAMANHO}" height="${TAMANHO}" viewBox="0 0 ${TAMANHO} ${TAMANHO}">${corpo}</svg>`;

@@ -82,3 +82,9 @@ test('cor e fundo mudam o SVG; valores fora da lista dão erro', () => {
     assert.throws(() => gerarSvg('Maria', 'roda', { cor: 'rosa' }));
     assert.throws(() => gerarSvg('Maria', 'roda', { fundo: 'xadrez' }));
 });
+
+test('prévia: o traço borra mais que o fundo', () => {
+    const { svg } = gerarSvg('Maria Padilha', 'roda', { previa: true });
+    assert.match(svg, /id="borrarTraco"[^>]*><feGaussianBlur stdDeviation="11"/);
+    assert.match(svg, /<g filter="url\(#borrarTraco\)"><g fill="none" stroke=/);
+});
