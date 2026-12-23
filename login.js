@@ -4,6 +4,11 @@ const loginForm = document.getElementById('loginForm');
 const btnLogin = document.getElementById('btnLogin');
 const formMensagem = document.getElementById('formMensagem');
 
+const btnGoogle = document.getElementById('btnGoogle');
+const entrarGoogle = document.getElementById('entrarGoogle');
+const avisoSpam = document.getElementById('avisoSpam');
+const ESPERA_REENVIO_S = 60; // o Supabase só aceita um novo envio por minuto
+
 function mostrar(texto, erro) {
     formMensagem.style.color = erro ? '#FF5555' : '#D4AF37';
     formMensagem.textContent = texto;
@@ -13,6 +18,35 @@ function mostrar(texto, erro) {
 Forja.sessao().then((s) => {
     if (s) window.location.href = 'gerador.html';
 }).catch(() => {});
+
+if (new URLSearchParams(window.location.search).get('link') === 'vencido') {
+    mostrar('Esse link venceu ou já foi usado. Peça um novo abaixo.', true);
+}
+
+Forja.googleDisponivel().then((sim) => {
+    entrarGoogle.hidden = !sim;
+}).catch(() => {});
+
+btnGoogle.addEventListener('click', async () => {
+    btnGoogle.disabled = true;
+    try {
+        await Forja.entrarComGoogle();
+    } catch (error) {
+        mostrar(error.message, true);
+        btnGoogle.disabled = false;
+    }
+});
+
+// Libera o botão de novo depois de um minuto, para quem não recebeu.
+function esperarReenvio(segundos) {
+    if (segundos <= 0) {
+        btnLogin.disabled = false;
+        btnLogin.textContent = 'Reenviar link';
+        return;
+    }
+    btnLogin.textContent = `Reenviar em ${segundos}s`;
+    setTimeout(() => esperarReenvio(segundos - 1), 1000);
+}
 
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -31,8 +65,9 @@ loginForm.addEventListener('submit', async (event) => {
 
     try {
         await Forja.enviarLink(email, nome, whatsapp);
-        mostrar('Pronto! Abra o link que enviamos para o seu e-mail para entrar.');
-        btnLogin.textContent = 'Link enviado';
+        mostrar(`Pronto! Enviamos o link para ${email}.`);
+        avisoSpam.hidden = false;
+        esperarReenvio(ESPERA_REENVIO_S);
     } catch (error) {
         mostrar(error.message, true);
         btnLogin.disabled = false;

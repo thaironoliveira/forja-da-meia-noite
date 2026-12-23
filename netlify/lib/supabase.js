@@ -51,7 +51,7 @@ async function perfilDoUsuario(authUser) {
     const email = authUser.email.toLowerCase();
     const meta = authUser.user_metadata || {};
 
-    // O e-mail foi confirmado pelo link mágico, então é seguro ligar a conta antiga.
+    // O e-mail foi confirmado pelo link mágico ou pelo Google, então é seguro ligar a conta antiga.
     ({ data: perfil, error } = await db
         .from('usuarios')
         .update({ auth_user_id: authUser.id })
@@ -65,7 +65,7 @@ async function perfilDoUsuario(authUser) {
     const novo = {
         auth_user_id: authUser.id,
         email,
-        nome: textoCurto(meta.nome, 120),
+        nome: textoCurto(meta.nome || meta.full_name || meta.name, 120),
         whatsapp: textoCurto(meta.whatsapp, 30)
     };
     ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());

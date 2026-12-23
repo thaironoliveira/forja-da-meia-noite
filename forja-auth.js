@@ -4,14 +4,25 @@
 
 const Forja = (() => {
     let clientePromise;
+    let configPromise;
+
+    // Quando o link do e-mail venceu ou já foi usado, o Supabase volta com o erro no endereço.
+    // Lido já no carregamento, antes de o cliente do Supabase mexer no endereço.
+    const linkVencido = /[#&?]error_code=otp_expired\b/.test(window.location.hash + window.location.search);
+
+    function configuracao() {
+        if (!configPromise) {
+            configPromise = fetch('/.netlify/functions/config').then((r) => {
+                if (!r.ok) throw new Error('Serviço indisponível no momento.');
+                return r.json();
+            });
+        }
+        return configPromise;
+    }
 
     function cliente() {
         if (!clientePromise) {
-            clientePromise = fetch('/.netlify/functions/config')
-                .then((r) => {
-                    if (!r.ok) throw new Error('Serviço indisponível no momento.');
-                    return r.json();
-                })
+            clientePromise = configuracao()
                 .then((cfg) => window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
                     auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true }
                 }));
@@ -36,6 +47,30 @@ const Forja = (() => {
             }
         });
         if (error) throw new Error('Não foi possível enviar o link. Confira o e-mail e tente de novo.');
+    }
+
+    // O Google recusa login dentro do navegador embutido de apps como Instagram e Facebook.
+    function navegadorDeApp() {
+        return /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
+    }
+
+    // Só oferece o Google se ele estiver ligado no Supabase e puder funcionar neste navegador.
+    async function googleDisponivel() {
+        if (navegadorDeApp()) return false;
+        const cfg = await configuracao();
+        const r = await fetch(`${cfg.supabaseUrl}/auth/v1/settings`, { headers: { apikey: cfg.supabaseAnonKey } });
+        if (!r.ok) return false;
+        const { external } = await r.json();
+        return Boolean(external && external.google);
+    }
+
+    async function entrarComGoogle() {
+        const sb = await cliente();
+        const { error } = await sb.auth.signInWithOAuth({
+            provider: 'google',
+            options: { redirectTo: `${window.location.origin}/gerador.html` }
+        });
+        if (error) throw new Error('Não foi possível abrir o Google. Tente pelo e-mail.');
     }
 
     async function sair() {
@@ -72,5 +107,5 @@ const Forja = (() => {
         return dados;
     }
 
-    return { cliente, sessao, enviarLink, sair, api };
+    return { cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, sair, api };
 })();

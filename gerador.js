@@ -142,7 +142,7 @@ async function carregarPerfil(tentativas = 0, creditosAntes = null) {
 document.addEventListener('DOMContentLoaded', async () => {
     const s = await Forja.sessao().catch(() => null);
     if (!s) {
-        window.location.href = 'index.html';
+        window.location.href = Forja.linkVencido ? 'index.html?link=vencido#entrar' : 'index.html';
         return;
     }
     carregarPerfil();
