@@ -2,6 +2,7 @@
 
 const { createClient } = require('@supabase/supabase-js');
 const { ILIMITADO } = require('./planos');
+const { cifrar } = require('./cripto');
 
 let cliente;
 
@@ -85,18 +86,20 @@ async function perfilDoUsuario(authUser) {
     const novo = {
         auth_user_id: authUser.id,
         email,
-        nome: textoCurto(meta.nome || meta.full_name || meta.name, 120),
-        whatsapp: textoCurto(meta.whatsapp, 30)
+        nome: cifrar(textoCurto(meta.nome || meta.full_name || meta.name, 120), 'usuarios.nome', authUser.id),
+        whatsapp: cifrar(textoCurto(meta.whatsapp, 30), 'usuarios.whatsapp', authUser.id)
     };
     ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());
-
-    // O WhatsApp é único na tabela: se já estiver em outra conta, cria sem ele.
-    if (error && error.code === '23505' && novo.whatsapp) {
-        novo.whatsapp = null;
-        ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());
-    }
     if (error) throw error;
+    await limparDadosDoLogin(authUser);
     return perfil;
+}
+
+// Nome e WhatsApp digitados no cadastro chegam pelo login do Supabase, em texto aberto.
+// Depois de guardados com criptografia, saem de lá. Se falhar, a função cifrar-antigos repete.
+async function limparDadosDoLogin(authUser) {
+    const { error } = await supabaseAdmin().rpc('limpar_dados_do_login', { p_auth_user_id: authUser.id });
+    if (error) console.error('limpar_dados_do_login:', error.message);
 }
 
 // Impede que "_" ou "%" num e-mail virem curingas e casem com o e-mail de outra pessoa.

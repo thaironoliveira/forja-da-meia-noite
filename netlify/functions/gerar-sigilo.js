@@ -3,6 +3,7 @@
 
 const { json, erro, lerCorpo } = require('../lib/http');
 const { supabaseAdmin, usuarioDoToken, perfilDoUsuario, ehPremium } = require('../lib/supabase');
+const { impressaoDoSigilo, sigiloCifrado } = require('../lib/cripto');
 const { gerarSvg, METODOS, PLANETAS, CORES, FUNDOS, MAX_TEXTO } = require('../lib/sigilo');
 
 exports.handler = async function (event) {
@@ -36,17 +37,17 @@ exports.handler = async function (event) {
         let creditos = null;
 
         // O mesmo sigilo já pago antes sai de graça, sem gastar outro crédito.
+        // Sem impressão = linha antiga, ainda não criptografada: compara direto.
+        const impressao = impressaoDoSigilo(authUser.id, texto, sigilo.svg);
         const { data: anteriores, error: erroBusca } = await supabaseAdmin()
             .from('sigilos')
-            .select('svg')
+            .select('impressao, texto, svg')
             .eq('auth_user_id', authUser.id)
-            .eq('texto', texto)
-            .eq('metodo', metodo)
-            .eq('cor', cor)
+            .or(`impressao.eq.${impressao},impressao.is.null`)
             .order('criado_em', { ascending: false })
-            .limit(20);
+            .limit(100);
         if (erroBusca) throw erroBusca;
-        if ((anteriores || []).some((s) => s.svg === sigilo.svg)) {
+        if ((anteriores || []).some((s) => s.impressao === impressao || (s.texto === texto && s.svg === sigilo.svg))) {
             return json(200, {
                 svg: sigilo.svg,
                 letras: sigilo.letras,
@@ -72,8 +73,7 @@ exports.handler = async function (event) {
             metodo,
             planeta: metodo === 'planetaria' ? planeta : null,
             cor,
-            texto,
-            svg: sigilo.svg
+            ...sigiloCifrado(authUser.id, texto, sigilo.svg)
         });
         if (erroHistorico) console.error('gerar-sigilo: histórico', erroHistorico.message);
 

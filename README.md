@@ -10,9 +10,11 @@ Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e
   - `config`: entrega a URL e a chave pública (anon) do Supabase ao navegador.
   - `perfil`: créditos e status do usuário logado.
   - `gerar-sigilo`: desconta 1 crédito e devolve o sigilo Premium em SVG.
+  - `cifrar-antigos`: roda de hora em hora e criptografa o que ainda estiver em texto aberto.
   - `criar-pagamento`: cria o link do Mercado Pago.
   - `processar-pagamento`: webhook do Mercado Pago (confere o pagamento na API do Mercado Pago, crédito uma vez só).
 - **Banco:** Supabase, tabelas `usuarios` e `pagamentos`. As tabelas ficam fechadas para o navegador; só o servidor acessa.
+- **Criptografia:** nome, WhatsApp, intenções e sigilos são gravados com AES-256-GCM (`netlify/lib/cripto.js`). A chave `CHAVE_DADOS` fica só no Netlify. **Guarde uma cópia em lugar seguro e não a troque: sem ela esses dados não podem ser recuperados.** O e-mail continua legível porque o login do Supabase precisa dele. Voltar o site para uma versão anterior à criptografia faz o histórico parar de abrir.
 
 ## Colocar no ar
 
@@ -29,6 +31,7 @@ Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e
    - `SUPABASE_SERVICE_KEY` (chave "service_role"; nunca vai para o navegador)
    - `MERCADO_PAGO_ACCESS_TOKEN`
    - `MERCADO_PAGO_WEBHOOK_SECRET` (Mercado Pago > Suas integrações > Webhooks > "Assinatura secreta")
+   - `CHAVE_DADOS` (32 bytes em base64; gere com `openssl rand -base64 32`, a mesma em todos os contextos)
    - `SITE_URL` (opcional; se ficar vazio usa a URL do Netlify)
    - Depois de criar ou mudar uma variável, faça um novo deploy: as funções só leem as variáveis no deploy.
 3. **Mercado Pago:** em Webhooks, cadastre `https://SEU-SITE/.netlify/functions/processar-pagamento` com o evento **Pagamentos**.

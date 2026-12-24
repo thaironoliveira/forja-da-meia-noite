@@ -8,6 +8,7 @@ process.env.SUPABASE_URL = 'https://exemplo.supabase.co';
 process.env.SUPABASE_SERVICE_KEY = 'service';
 process.env.MERCADO_PAGO_ACCESS_TOKEN = 'mp';
 process.env.MERCADO_PAGO_WEBHOOK_SECRET = 'segredo';
+process.env.CHAVE_DADOS = Buffer.alloc(32, 7).toString('base64');
 process.env.URL = 'https://forja.example';
 
 // ---- Supabase falso ----
@@ -21,6 +22,7 @@ function consulta(tabela) {
         select: () => q,
         delete: () => { q.apagar = true; return q; },
         eq: (campo, valor) => { filtros[campo] = valor; return q; },
+        or: () => q,
         order: () => q,
         limit: async () => ({
             data: db.historico.filter((h) => h.auth_user_id === filtros.auth_user_id),
@@ -236,6 +238,10 @@ test('gerar-sigilo: guarda no histórico e meus-sigilos devolve só os do usuár
     assert.strictEqual(lista.length, 1);
     assert.strictEqual(lista[0].cor, 'prata');
     assert.ok(lista[0].svg.includes('#C9CED6'));
+    assert.strictEqual(lista[0].texto, 'Maria');
+    // No banco não fica nada legível.
+    const gravado = JSON.stringify(db.historico[1]);
+    assert.ok(!gravado.includes('Maria') && !gravado.includes('<svg'));
 });
 
 test('gerar-sigilo e previa: cor ou fundo fora da lista são recusados', async () => {
@@ -274,6 +280,30 @@ test('gerar-sigilo: o mesmo sigilo não é cobrado duas vezes', async () => {
     // Outro fundo é outro sigilo: cobra.
     await fn('gerar-sigilo')(evento({ token: 'valido', body: { ...pedido.body, fundo: 'claro' } }));
     assert.strictEqual(db.saldo, 0);
+});
+
+test('gerar-sigilo: sigilo antigo, ainda sem criptografia, não é cobrado de novo', async () => {
+    const { gerarSvg } = require('../netlify/lib/sigilo');
+    db.perfil = { creditos: 1, is_admin: false }; db.saldo = 1;
+    const svg = gerarSvg('Maria', 'roda', { cor: 'dourado', fundo: 'transparente' }).svg;
+    db.historico = [{ auth_user_id: 'uuid-1', texto: 'Maria', svg, impressao: null }];
+    const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'Maria', metodo: 'roda' } }));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(db.saldo, 1);
+});
+
+test('gerar-sigilo: sem a chave de criptografia não cobra nem grava', async () => {
+    const chave = process.env.CHAVE_DADOS;
+    db.perfil = { creditos: 1, is_admin: false }; db.saldo = 1; db.historico = [];
+    delete process.env.CHAVE_DADOS;
+    try {
+        const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'Maria', metodo: 'roda' } }));
+        assert.strictEqual(r.statusCode, 500);
+    } finally {
+        process.env.CHAVE_DADOS = chave;
+    }
+    assert.strictEqual(db.saldo, 1);
+    assert.strictEqual(db.historico.length, 0);
 });
 
 test('criar-pagamento: quem já é ilimitado não paga de novo', async () => {
