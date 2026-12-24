@@ -404,6 +404,7 @@ canvas.metodo-planetaria {
     color: #E0E0E0;
     font-family: Georgia, serif;
     font-style: italic;
+    text-align: center;
 }
 .btn-desbloquear {
     width: 100%;
