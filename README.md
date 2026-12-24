@@ -11,9 +11,11 @@ Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e
   - `perfil`: créditos e status do usuário logado.
   - `gerar-sigilo`: desconta 1 crédito e devolve o sigilo Premium em SVG.
   - `cifrar-antigos`: roda de hora em hora e criptografa o que ainda estiver em texto aberto.
+  - `contar`: soma 1 no total de visitas ou de sigilos grátis do dia, sem guardar quem foi.
+  - `painel`: números do site e lista de contas, só para quem tem `is_admin` no banco (página `painel.html`).
   - `criar-pagamento`: cria o link do Mercado Pago.
   - `processar-pagamento`: webhook do Mercado Pago (confere o pagamento na API do Mercado Pago, crédito uma vez só).
-- **Banco:** Supabase, tabelas `usuarios` e `pagamentos`. As tabelas ficam fechadas para o navegador; só o servidor acessa.
+- **Banco:** Supabase, tabelas `usuarios`, `pagamentos`, `sigilos` e `contagem_diaria`. As tabelas ficam fechadas para o navegador; só o servidor acessa.
 - **Criptografia:** nome, WhatsApp, intenções e sigilos são gravados com AES-256-GCM (`netlify/lib/cripto.js`). A chave `CHAVE_DADOS` fica só no Netlify. **Guarde uma cópia em lugar seguro e não a troque: sem ela esses dados não podem ser recuperados.** O e-mail continua legível porque o login do Supabase precisa dele. Voltar o site para uma versão anterior à criptografia faz o histórico parar de abrir.
 
 ## Colocar no ar

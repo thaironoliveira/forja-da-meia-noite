@@ -1,0 +1,33 @@
+// Conta acessos de forma anônima: soma 1 no total do dia e não guarda mais nada
+// (nem IP, nem aparelho, nem conta). Só o endereço oficial do site conta.
+
+const { json, erro, lerCorpo } = require('../lib/http');
+const { supabaseAdmin } = require('../lib/supabase');
+
+const EVENTOS = ['visita', 'sigilo_gratis'];
+const ROBOS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse/i;
+
+// Prévias de deploy usam o mesmo banco, mas não são visitas de verdade.
+function ehSiteOficial(event) {
+    if (!process.env.URL) return true;
+    return event.headers.host === new URL(process.env.URL).host;
+}
+
+exports.handler = async function (event) {
+    if (event.httpMethod !== 'POST') return erro(405, 'Método não permitido.');
+
+    const corpo = lerCorpo(event);
+    if (!corpo || !EVENTOS.includes(corpo.evento)) return erro(400, 'Pedido inválido.');
+
+    const agente = event.headers['user-agent'] || '';
+    if (!agente || ROBOS.test(agente) || !ehSiteOficial(event)) return json(200, {});
+
+    try {
+        const { error } = await supabaseAdmin().rpc('contar_acesso', { p_evento: corpo.evento });
+        if (error) throw error;
+        return json(200, {});
+    } catch (e) {
+        console.error('contar:', e.message);
+        return erro(500, 'Não foi possível contar.');
+    }
+};

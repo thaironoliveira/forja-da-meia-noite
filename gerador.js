@@ -98,6 +98,8 @@ function aplicarPerfil(perfil) {
     isPremium = Boolean(perfil.premium);
     creditos = isPremium ? 0 : Number(perfil.creditos) || 0;
     contaEmailEl.textContent = perfil.email || '';
+    $('linkPainel').hidden = !perfil.dono; // só um atalho: quem protege o painel é o servidor
+    Forja.marcarDono(Boolean(perfil.dono));
     atualizarStatusHUD();
     mostrarCortina(!cortinaPrevia.hidden); // o botão da prévia acompanha o saldo novo
 }
@@ -440,6 +442,7 @@ btnGerar.addEventListener('click', async () => {
         mostrarPassos(letras, numeros);
         await mostrarNaTela(pedido, resultadoAtual);
         mostrarDownloads(true);
+        Forja.contar('sigilo_gratis');
         return;
     }
 

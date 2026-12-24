@@ -311,3 +311,46 @@ test('criar-pagamento: quem já é ilimitado não paga de novo', async () => {
     const r = await fn('criar-pagamento')(evento({ token: 'valido', body: { planoId: 'plano_1' } }));
     assert.strictEqual(r.statusCode, 409);
 });
+
+test('painel: sem login dá 401 e quem não é dono recebe 403 sem nenhum dado', async () => {
+    db.rpcs = [];
+    let r = await fn('painel')(evento({ method: 'GET' }));
+    assert.strictEqual(r.statusCode, 401);
+    // Nem o plano ilimitado dá acesso: só is_admin.
+    db.perfil = { creditos: 999999, is_admin: false };
+    r = await fn('painel')(evento({ method: 'GET', token: 'valido' }));
+    assert.strictEqual(r.statusCode, 403);
+    assert.deepStrictEqual(Object.keys(JSON.parse(r.body)), ['erro']);
+    assert.strictEqual(db.rpcs.length, 0);
+});
+
+test('painel: o dono recebe os números, com período limitado à lista', async () => {
+    db.rpcs = []; db.perfil = { creditos: 0, is_admin: true };
+    let r = await fn('painel')(evento({ method: 'GET', token: 'valido', query: { dias: '7' } }));
+    assert.strictEqual(r.statusCode, 200);
+    r = await fn('painel')(evento({ method: 'GET', token: 'valido', query: { dias: '99999' } }));
+    assert.strictEqual(r.statusCode, 200);
+    assert.deepStrictEqual(db.rpcs.map((c) => c.args.p_dias), [7, 30]);
+});
+
+test('perfil: só o dono recebe a marca de dono', async () => {
+    db.perfil = { email: 'a@b.com', creditos: 999999, is_admin: false };
+    let r = await fn('perfil')(evento({ method: 'GET', token: 'valido' }));
+    assert.strictEqual(JSON.parse(r.body).dono, undefined);
+    db.perfil = { email: 'a@b.com', creditos: 0, is_admin: true };
+    r = await fn('perfil')(evento({ method: 'GET', token: 'valido' }));
+    assert.strictEqual(JSON.parse(r.body).dono, true);
+});
+
+test('contar: soma só no site oficial, sem robôs e sem eventos inventados', async () => {
+    const contar = (body, headers) => fn('contar')(evento({
+        body, headers: { host: 'forja.example', 'user-agent': 'Mozilla/5.0 (iPhone)', ...headers }
+    }));
+    db.rpcs = [];
+    assert.strictEqual((await contar({ evento: 'qualquer' })).statusCode, 400);
+    await contar({ evento: 'visita' }, { 'user-agent': 'Googlebot/2.1' });
+    await contar({ evento: 'visita' }, { host: 'deploy-preview-9--forja.example' });
+    assert.strictEqual(db.rpcs.length, 0);
+    assert.strictEqual((await contar({ evento: 'visita' })).statusCode, 200);
+    assert.deepStrictEqual(db.rpcs, [{ nome: 'contar_acesso', args: { p_evento: 'visita' } }]);
+});
