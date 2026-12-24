@@ -5,9 +5,11 @@ const assert = require('node:assert');
 
 process.env.SUPABASE_URL = 'https://exemplo.supabase.co';
 process.env.SUPABASE_SERVICE_KEY = 'service';
+process.env.CHAVE_DADOS = Buffer.alloc(32, 7).toString('base64');
 
 let linhas = [];
 let respostaAuth = null;
+let rpcs = [];
 
 function tabela() {
     const filtros = [];
@@ -45,9 +47,14 @@ function tabela() {
 const caminho = require.resolve('@supabase/supabase-js');
 require.cache[caminho] = {
     id: caminho, filename: caminho, loaded: true,
-    exports: { createClient: () => ({ from: tabela, auth: { getUser: async () => respostaAuth } }) }
+    exports: { createClient: () => ({
+        from: tabela,
+        rpc: async (nome, args) => { rpcs.push({ nome, args }); return { data: 1, error: null }; },
+        auth: { getUser: async () => respostaAuth }
+    }) }
 };
 const { usuarioDoToken, perfilDoUsuario } = require('../netlify/lib/supabase');
+const { decifrar } = require('../netlify/lib/cripto');
 
 const token = (metodo) => `x.${Buffer.from(JSON.stringify({ amr: [{ method: metodo }] })).toString('base64url')}.y`;
 const pedido = (t) => ({ headers: { authorization: `Bearer ${t}` } });
@@ -73,7 +80,8 @@ test('conta nova pelo Google, sem WhatsApp, ganha perfil com o nome do Google', 
     linhas = [];
     const p = await perfilDoUsuario(USUARIO);
     assert.strictEqual(p.email, 'nova@exemplo.com');
-    assert.strictEqual(p.nome, 'Nova Pessoa');
+    assert.ok(!p.nome.includes('Nova'));
+    assert.strictEqual(decifrar(p.nome, 'usuarios.nome', 'u1'), 'Nova Pessoa');
     assert.strictEqual(p.whatsapp, null);
     assert.strictEqual((await perfilDoUsuario(USUARIO)).id, p.id);
     assert.strictEqual(linhas.length, 1);
@@ -86,8 +94,11 @@ test('conta antiga com o mesmo e-mail é ligada e mantém os créditos', async (
     assert.strictEqual(p.creditos, 3);
 });
 
-test('WhatsApp já usado em outra conta não impede o cadastro', async () => {
-    linhas = [{ id: 1, email: 'outra@exemplo.com', whatsapp: '119', creditos: 0, auth_user_id: 'u0' }];
-    const p = await perfilDoUsuario({ ...USUARIO, user_metadata: { nome: 'Ana', whatsapp: '119' } });
-    assert.strictEqual(p.whatsapp, null);
+test('nome e WhatsApp são gravados criptografados e saem do cadastro de login', async () => {
+    linhas = [];
+    rpcs = [];
+    const p = await perfilDoUsuario({ ...USUARIO, user_metadata: { nome: 'Ana', whatsapp: '11999990000' } });
+    assert.ok(!JSON.stringify(linhas).includes('11999990000'));
+    assert.strictEqual(decifrar(p.whatsapp, 'usuarios.whatsapp', 'u1'), '11999990000');
+    assert.deepStrictEqual(rpcs, [{ nome: 'limpar_dados_do_login', args: { p_auth_user_id: 'u1' } }]);
 });

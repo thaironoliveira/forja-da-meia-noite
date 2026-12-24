@@ -7,6 +7,10 @@
 [functions]
   node_bundler = "esbuild"
 
+# Criptografa o que foi gravado antes da criptografia existir
+[functions."cifrar-antigos"]
+  schedule = "@hourly"
+
 # Cabeçalhos de segurança para todas as páginas
 [[headers]]
   for = "/*"
