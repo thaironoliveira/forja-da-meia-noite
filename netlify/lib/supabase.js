@@ -24,13 +24,33 @@ function lerToken(event) {
     return tipo === 'Bearer' && token ? token : null;
 }
 
+// Como a pessoa entrou, segundo o token ("otp", "oauth", "password"...).
+// Só chame depois que o getUser confirmou que o token é verdadeiro.
+function entrouComSenha(token) {
+    try {
+        const dados = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
+        return (dados.amr || []).some((m) => (m && m.method ? m.method : m) === 'password');
+    } catch (e) {
+        return true; // token que não dá para ler não é aceito
+    }
+}
+
 // Confere o token com o Supabase Auth. Retorna o usuário do Auth ou null.
+// O site só tem link por e-mail e Google. Uma sessão com senha só existe se alguém
+// criou a conta por fora, talvez com o e-mail de outra pessoa: não é aceita.
 async function usuarioDoToken(event) {
     const token = lerToken(event);
     if (!token) return null;
     const { data, error } = await supabaseAdmin().auth.getUser(token);
-    if (error || !data || !data.user || !data.user.email) return null;
-    return data.user;
+    if (error) {
+        // Token inválido ou vencido: 4xx. Fora disso é falha do serviço, não falta de login.
+        if (error.status >= 400 && error.status < 500 && error.status !== 429) return null;
+        throw error;
+    }
+    const usuario = data && data.user;
+    if (!usuario || !usuario.email || !usuario.email_confirmed_at) return null;
+    if (entrouComSenha(token)) return null;
+    return usuario;
 }
 
 const CAMPOS = 'id, email, creditos, is_admin, auth_user_id';

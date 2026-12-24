@@ -11,15 +11,15 @@ Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e
   - `perfil`: créditos e status do usuário logado.
   - `gerar-sigilo`: desconta 1 crédito e devolve o sigilo Premium em SVG.
   - `criar-pagamento`: cria o link do Mercado Pago.
-  - `processar-pagamento`: webhook do Mercado Pago (assinatura conferida, crédito uma vez só).
+  - `processar-pagamento`: webhook do Mercado Pago (confere o pagamento na API do Mercado Pago, crédito uma vez só).
 - **Banco:** Supabase, tabelas `usuarios` e `pagamentos`. As tabelas ficam fechadas para o navegador; só o servidor acessa.
 
 ## Colocar no ar
 
 1. **Supabase**
    - Reative o projeto se estiver pausado.
-   - Rode `supabase/migrations/20261220000000_seguranca.sql` no SQL Editor.
-   - Para virar admin, rode a linha do fim do arquivo com o seu e-mail.
+   - Rode os arquivos de `supabase/migrations/` no SQL Editor, na ordem do nome.
+   - Para virar admin, rode a linha do fim do primeiro arquivo com o seu e-mail.
    - Em Authentication > URL Configuration, ponha a URL do site em **Site URL** e `https://SEU-SITE/gerador.html` em **Redirect URLs**.
    - Em Authentication > Email Templates, cole `supabase/templates/confirmar-cadastro.html` em **Confirm signup** e `supabase/templates/link-de-acesso.html` em **Magic Link**. O assunto de cada um está no comentário do topo do arquivo.
    - Para o login com Google: no Google Cloud, crie um cliente OAuth do tipo **Web application** com a URI de redirecionamento `https://SEU-PROJETO.supabase.co/auth/v1/callback`, publique o app (External, In production) e cole o Client ID e o Client Secret em Authentication > Sign In / Providers > Google.

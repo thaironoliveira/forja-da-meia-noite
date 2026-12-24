@@ -8,7 +8,10 @@ const Forja = (() => {
 
     // Quando o link do e-mail venceu ou já foi usado, o Supabase volta com o erro no endereço.
     // Lido já no carregamento, antes de o cliente do Supabase mexer no endereço.
-    const linkVencido = /[#&?]error_code=otp_expired\b/.test(window.location.hash + window.location.search);
+    const endereco = window.location.hash + window.location.search;
+    const linkVencido = /[#&?]error_code=otp_expired\b/.test(endereco);
+    // Qualquer outra falha ao entrar, como desistir na tela do Google.
+    const falhaLogin = !linkVencido && /[#&?]error=/.test(endereco);
 
     function configuracao() {
         if (!configPromise) {
@@ -16,6 +19,8 @@ const Forja = (() => {
                 if (!r.ok) throw new Error('Serviço indisponível no momento.');
                 return r.json();
             });
+            // Se falhar, a próxima tentativa busca de novo.
+            configPromise.catch(() => { configPromise = null; });
         }
         return configPromise;
     }
@@ -26,6 +31,7 @@ const Forja = (() => {
                 .then((cfg) => window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
                     auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true }
                 }));
+            clientePromise.catch(() => { clientePromise = null; });
         }
         return clientePromise;
     }
@@ -73,9 +79,19 @@ const Forja = (() => {
         if (error) throw new Error('Não foi possível abrir o Google. Tente pelo e-mail.');
     }
 
+    // Tira o login deste aparelho, mesmo que o Supabase não responda.
+    async function limparSessao() {
+        try {
+            const sb = await cliente();
+            await sb.auth.signOut({ scope: 'local' });
+        } catch (e) { /* limpa na mão abaixo */ }
+        Object.keys(localStorage)
+            .filter((k) => /^sb-.+-auth-token/.test(k))
+            .forEach((k) => localStorage.removeItem(k));
+    }
+
     async function sair() {
-        const sb = await cliente();
-        await sb.auth.signOut();
+        await limparSessao();
         window.location.href = 'index.html';
     }
 
@@ -97,6 +113,8 @@ const Forja = (() => {
         let dados = {};
         try { dados = await resposta.json(); } catch (e) { /* sem corpo */ }
         if (resposta.status === 401) {
+            // Sem limpar, a página inicial veria a sessão antiga e voltaria para cá sem parar.
+            await limparSessao();
             window.location.href = 'index.html';
         }
         if (!resposta.ok) {
@@ -107,5 +125,5 @@ const Forja = (() => {
         return dados;
     }
 
-    return { cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, sair, api };
+    return { cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, falhaLogin, sair, api };
 })();
