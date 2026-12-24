@@ -3,7 +3,7 @@
 const { MercadoPagoConfig, Preference } = require('mercadopago');
 const { json, erro, lerCorpo } = require('../lib/http');
 const { usuarioDoToken, perfilDoUsuario } = require('../lib/supabase');
-const { PLANOS } = require('../lib/planos');
+const { PLANOS, ILIMITADO } = require('../lib/planos');
 
 // SITE_URL pode ser definido à mão; senão usa a URL que o próprio Netlify informa.
 function urlDoSite() {
@@ -30,7 +30,10 @@ exports.handler = async function (event) {
     try {
         const authUser = await usuarioDoToken(event);
         if (!authUser) return erro(401, 'Faça login novamente.');
-        await perfilDoUsuario(authUser); // garante que a conta existe antes de pagar
+        const perfil = await perfilDoUsuario(authUser); // garante que a conta existe antes de pagar
+        if (perfil.creditos >= ILIMITADO) {
+            return erro(409, 'Você já tem acesso ilimitado. Não precisa comprar de novo.');
+        }
 
         const cliente = new MercadoPagoConfig({ accessToken: MERCADO_PAGO_ACCESS_TOKEN });
         const preferencia = await new Preference(cliente).create({

@@ -19,9 +19,17 @@ Forja.sessao().then((s) => {
     if (s) window.location.href = 'gerador.html';
 }).catch(() => {});
 
-if (new URLSearchParams(window.location.search).get('link') === 'vencido') {
+const parametros = new URLSearchParams(window.location.search);
+if (Forja.linkVencido || parametros.get('link') === 'vencido') {
     mostrar('Esse link venceu ou já foi usado. Peça um novo abaixo.', true);
+} else if (Forja.falhaLogin || parametros.get('link') === 'falhou') {
+    mostrar('Não foi possível entrar. Tente de novo.', true);
+} else if (parametros.has('pagamento')) {
+    mostrar('Recebemos o retorno do seu pagamento. Entre com o mesmo e-mail da compra para ver seus créditos.');
 }
+
+// Voltou da tela do Google pelo botão "voltar" do navegador: destrava o botão.
+window.addEventListener('pageshow', () => { btnGoogle.disabled = false; });
 
 Forja.googleDisponivel().then((sim) => {
     entrarGoogle.hidden = !sim;

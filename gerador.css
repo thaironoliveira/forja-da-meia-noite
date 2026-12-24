@@ -22,7 +22,8 @@ body {
     border-radius: 10px;
     padding: 25px;
     width: 100%;
-    max-width: 500px;
+    box-sizing: border-box;
+    max-width: 554px;
     box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
     position: relative; 
     z-index: 1;
@@ -514,3 +515,9 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .cor-vermelho { background: #C0282D; }
 .cor-branco { background: #F5F1E6; }
 .cor-preto { background: #141414; }
+
+canvas.tela-clara, .historico-item img.tela-clara { background-color: #F7F3EA; }
+.status-acoes { display: flex; gap: 8px; }
+a.btn-sair { text-decoration: none; white-space: nowrap; }
+a.btn-sair[hidden] { display: none; }
+.conta-email { font-size: 0.85em; color: #888; overflow-wrap: anywhere; }

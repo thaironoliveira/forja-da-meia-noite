@@ -35,6 +35,27 @@ exports.handler = async function (event) {
         const perfil = await perfilDoUsuario(authUser);
         let creditos = null;
 
+        // O mesmo sigilo já pago antes sai de graça, sem gastar outro crédito.
+        const { data: anteriores, error: erroBusca } = await supabaseAdmin()
+            .from('sigilos')
+            .select('svg')
+            .eq('auth_user_id', authUser.id)
+            .eq('texto', texto)
+            .eq('metodo', metodo)
+            .eq('cor', cor)
+            .order('criado_em', { ascending: false })
+            .limit(20);
+        if (erroBusca) throw erroBusca;
+        if ((anteriores || []).some((s) => s.svg === sigilo.svg)) {
+            return json(200, {
+                svg: sigilo.svg,
+                letras: sigilo.letras,
+                numeros: sigilo.numeros,
+                creditos: ehPremium(perfil) ? null : perfil.creditos,
+                premium: ehPremium(perfil)
+            });
+        }
+
         if (!ehPremium(perfil)) {
             const { data, error } = await supabaseAdmin()
                 .rpc('gastar_credito', { p_auth_user_id: authUser.id });

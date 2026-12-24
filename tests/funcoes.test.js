@@ -260,3 +260,24 @@ test('apagar-conta: exige confirmação e login, e apaga perfil e login', async 
     assert.deepStrictEqual(db.apagados, [{ tabela: 'usuarios', auth_user_id: 'uuid-1' }]);
     assert.deepStrictEqual(db.authApagados, ['uuid-1']);
 });
+
+test('gerar-sigilo: o mesmo sigilo não é cobrado duas vezes', async () => {
+    db.perfil = { creditos: 2, is_admin: false }; db.saldo = 2; db.historico = [];
+    const pedido = { token: 'valido', body: { texto: 'Maria', metodo: 'roda', cor: 'prata' } };
+    await fn('gerar-sigilo')(evento(pedido));
+    db.perfil = { creditos: 1, is_admin: false };
+    const r = await fn('gerar-sigilo')(evento(pedido));
+    assert.strictEqual(r.statusCode, 200);
+    assert.strictEqual(JSON.parse(r.body).creditos, 1);
+    assert.strictEqual(db.saldo, 1);
+    assert.strictEqual(db.historico.length, 1);
+    // Outro fundo é outro sigilo: cobra.
+    await fn('gerar-sigilo')(evento({ token: 'valido', body: { ...pedido.body, fundo: 'claro' } }));
+    assert.strictEqual(db.saldo, 0);
+});
+
+test('criar-pagamento: quem já é ilimitado não paga de novo', async () => {
+    db.perfil = { creditos: 999999, is_admin: false };
+    const r = await fn('criar-pagamento')(evento({ token: 'valido', body: { planoId: 'plano_1' } }));
+    assert.strictEqual(r.statusCode, 409);
+});
