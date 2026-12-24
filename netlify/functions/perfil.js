@@ -15,7 +15,8 @@ exports.handler = async function (event) {
         return json(200, {
             email: perfil.email,
             creditos: premium ? null : perfil.creditos,
-            premium
+            premium,
+            ...(perfil.is_admin ? { dono: true } : {})
         });
     } catch (e) {
         console.error('perfil:', e.message);

@@ -125,5 +125,34 @@ const Forja = (() => {
         return dados;
     }
 
-    return { cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, falhaLogin, sair, api };
+    // Contagem anônima de acessos. A "visita" conta uma vez por dia em cada aparelho:
+    // só a data fica guardada aqui, e o servidor recebe apenas "mais um".
+    function contar(evento) {
+        try {
+            if (localStorage.getItem('forjaDono')) return; // o dono não conta como visita
+            if (evento === 'visita') {
+                const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+                if (localStorage.getItem('forjaVisita') === hoje) return;
+                localStorage.setItem('forjaVisita', hoje);
+            }
+            fetch('/.netlify/functions/contar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ evento }),
+                keepalive: true // termina mesmo se a página mudar
+            }).catch(() => {});
+        } catch (e) { /* contar nunca atrapalha o site */ }
+    }
+
+    // Marca este aparelho como do dono, para as visitas dele não entrarem na conta.
+    function marcarDono(sim) {
+        try {
+            if (sim) localStorage.setItem('forjaDono', '1');
+            else localStorage.removeItem('forjaDono');
+        } catch (e) { /* ignora */ }
+    }
+
+    contar('visita');
+
+    return { contar, marcarDono, cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, falhaLogin, sair, api };
 })();

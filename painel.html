@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Forja da Meia Noite - Painel</title>
+    <link rel="stylesheet" href="painel.css">
+</head>
+<body>
+    <main class="painel">
+        <a href="gerador.html" class="voltar">&larr; Voltar ao gerador</a>
+        <h1>Painel da Forja</h1>
+        <p class="nota">Só a sua conta vê esta página. Sua conta, seus sigilos e as visitas dos aparelhos em que você já entrou ficam fora dos números.</p>
+
+        <fieldset class="periodo">
+            <legend>Período</legend>
+            <label><input type="radio" name="dias" value="7"><span>7 dias</span></label>
+            <label><input type="radio" name="dias" value="30" checked><span>30 dias</span></label>
+            <label><input type="radio" name="dias" value="90"><span>90 dias</span></label>
+        </fieldset>
+
+        <p id="mensagem" class="mensagem" role="status">Carregando...</p>
+
+        <div id="conteudo" hidden>
+            <dl class="numeros">
+                <div><dt>Visitas hoje</dt><dd id="visitasHoje"></dd></div>
+                <div><dt>Visitas no período</dt><dd id="visitas"></dd></div>
+                <div><dt>Contas novas</dt><dd id="contas"></dd></div>
+                <div><dt>Sigilos grátis</dt><dd id="gratis"></dd></div>
+                <div><dt>Sigilos Premium</dt><dd id="premium"></dd></div>
+                <div><dt>Vendas</dt><dd id="vendas"></dd></div>
+            </dl>
+
+            <section>
+                <h2>Visitas por dia</h2>
+                <p id="notaVisitas" class="nota"></p>
+                <div id="grafico" class="grafico">
+                    <div id="dica" class="dica" hidden></div>
+                </div>
+                <details>
+                    <summary>Ver os números de cada dia</summary>
+                    <div class="rolagem">
+                        <table>
+                            <thead><tr><th>Dia</th><th>Visitas</th><th>Contas</th><th>Grátis</th><th>Premium</th><th>Vendas</th></tr></thead>
+                            <tbody id="tabelaDias"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
+            <section>
+                <h2>Quem entrou com conta</h2>
+                <p id="notaContas" class="nota"></p>
+                <ul id="listaContas" class="contas"></ul>
+            </section>
+        </div>
+    </main>
+
+    <script src="vendor/supabase-2.120.1.js"></script>
+    <script src="forja-auth.js"></script>
+    <script src="painel.js"></script>
+</body>
+</html>

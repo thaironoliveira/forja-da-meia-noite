@@ -1,0 +1,79 @@
+/* Painel do dono (painel.html) */
+* { box-sizing: border-box; }
+body {
+    background-color: #0c0b10;
+    color: #E0E0E0;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+}
+[hidden] { display: none !important; }
+.painel { max-width: 760px; margin: 0 auto; }
+.voltar { color: #D4AF37; font-size: 0.9em; }
+h1, h2 {
+    color: #D4AF37;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: normal;
+}
+h1 { margin: 20px 0 8px; }
+h2 { font-size: 1.3em; margin: 36px 0 6px; }
+.nota { color: #A8A8A8; font-size: 0.9em; line-height: 1.5; margin: 0; }
+.mensagem { margin: 24px 0; }
+.mensagem:empty { display: none; }
+
+.periodo { border: 0; padding: 0; margin: 24px 0 16px; display: flex; gap: 8px; }
+.periodo legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.periodo label { cursor: pointer; }
+.periodo input { position: absolute; opacity: 0; }
+.periodo span {
+    display: block;
+    padding: 10px 14px;
+    border: 1px solid #555;
+    border-radius: 5px;
+    font-size: 0.9em;
+}
+.periodo input:checked + span { background: #D4AF37; border-color: #D4AF37; color: #121212; font-weight: bold; }
+.periodo input:focus-visible + span { outline: 2px solid #FFF; outline-offset: 2px; }
+
+.numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; }
+.numeros div { background: #1E1E1E; border-radius: 8px; padding: 14px; }
+.numeros dt { color: #A8A8A8; font-size: 0.85em; }
+.numeros dd { margin: 6px 0 0; font-size: 1.7em; font-weight: bold; }
+.numeros small { display: block; font-size: 0.5em; font-weight: normal; color: #A8A8A8; margin-top: 2px; }
+
+.grafico { position: relative; margin: 16px 0; }
+.grafico svg { display: block; width: 100%; height: 200px; }
+.grafico text { fill: #A8A8A8; font-size: 12px; }
+.grafico .linha { stroke: #33313a; stroke-width: 1; }
+.grafico .barra { fill: #D4AF37; }
+.grafico .alvo { fill: transparent; outline: none; }
+.grafico .coluna:hover .barra, .grafico .alvo:focus + .barra { fill: #F3D774; }
+.grafico .alvo:focus-visible { stroke: #FFF; }
+.dica {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    background: #2b2933;
+    border-radius: 5px;
+    padding: 6px 10px;
+    font-size: 0.85em;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 1;
+}
+
+summary { cursor: pointer; color: #D4AF37; font-size: 0.9em; padding: 8px 0; }
+.rolagem { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #2a2a2a; }
+th { color: #A8A8A8; font-weight: normal; }
+th:first-child, td:first-child { text-align: left; }
+
+.contas { list-style: none; padding: 0; margin: 12px 0 40px; }
+.contas li { padding: 12px 0; border-bottom: 1px solid #2a2a2a; line-height: 1.5; }
+.contas strong { display: block; overflow-wrap: anywhere; font-weight: normal; }
+.contas span { color: #A8A8A8; font-size: 0.85em; }
+
+@media (max-width: 520px) {
+    .numeros { grid-template-columns: repeat(2, 1fr); }
+}
