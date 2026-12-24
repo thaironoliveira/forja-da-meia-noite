@@ -142,17 +142,17 @@ function caminho(numeros, pontos) {
     return partes.join('');
 }
 
-// Prévia: mexe cada ponto ao acaso. Mesmo tirando o desfoque do SVG,
-// o desenho que aparece não é o sigilo verdadeiro.
-function embaralhar(pontos, raio) {
-    const novos = {};
-    for (const [k, p] of Object.entries(pontos)) {
-        novos[k] = {
-            x: p.x + (Math.random() * 2 - 1) * raio,
-            y: p.y + (Math.random() * 2 - 1) * raio
-        };
+// Prévia: um caminho sorteado, que não usa nada do texto da pessoa (nem o tamanho).
+// Mesmo desfazendo o desfoque ou juntando muitas prévias, não se chega ao sigilo verdadeiro.
+function caminhoSorteado(pontos) {
+    const casas = Object.keys(pontos);
+    const quantos = 5 + Math.floor(Math.random() * 4);
+    const sorteados = [];
+    while (sorteados.length < quantos) {
+        const [casa] = casas.splice(Math.floor(Math.random() * casas.length), 1);
+        sorteados.push(casa);
     }
-    return novos;
+    return sorteados;
 }
 
 function marcaDagua() {
@@ -176,7 +176,6 @@ function gerarSvg(texto, metodo, opcoes = {}) {
     let numeros;
     let pontos;
     let fundo;
-    let raioEmbaralho;
 
     if (metodo === 'planetaria') {
         const planeta = opcoes.planeta;
@@ -186,20 +185,18 @@ function gerarSvg(texto, metodo, opcoes = {}) {
         numeros = [...letras].map((l) => valorNoQuadrado(l, kamea.n * kamea.n));
         pontos = kamea.pontos;
         fundo = fundoKamea(planeta, cor);
-        raioEmbaralho = kamea.casa * 0.9;
     } else {
         ({ letras, numeros } = processarTexto(texto));
         pontos = metodo === 'roda' ? PONTOS_RODA : PONTOS_TABELA;
         fundo = metodo === 'roda' ? fundoRoda(cor) : fundoTabela(cor);
-        raioEmbaralho = 35;
     }
 
-    if (previa) pontos = embaralhar(pontos, raioEmbaralho);
+    const tracado = previa && numeros.length ? caminhoSorteado(pontos) : numeros;
 
     let traco = '';
-    if (numeros.length) {
-        const inicio = pontos[numeros[0]];
-        const d = caminho(numeros, pontos);
+    if (tracado.length) {
+        const inicio = pontos[tracado[0]];
+        const d = caminho(tracado, pontos);
         const circulo = `<circle cx="${n(inicio.x)}" cy="${n(inicio.y)}" r="5"/>`;
         traco =
             `<g fill="none" stroke="${cor}" stroke-opacity="0.3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${circulo}<path d="${d}"/></g>` +

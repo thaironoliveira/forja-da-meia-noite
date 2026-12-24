@@ -88,3 +88,19 @@ test('prévia: o traço borra mais que o fundo', () => {
     assert.match(svg, /id="borrarTraco"[^>]*><feGaussianBlur stdDeviation="11"/);
     assert.match(svg, /<g filter="url\(#borrarTraco\)"><g fill="none" stroke=/);
 });
+
+test('prévia: o desenho é sorteado e não depende do texto', () => {
+    const sorteioReal = Math.random;
+    const comSorteioFixo = (texto) => {
+        let i = 0;
+        Math.random = () => ((++i * 37) % 100) / 100;
+        try {
+            return gerarSvg(texto, 'roda', { previa: true }).svg;
+        } finally {
+            Math.random = sorteioReal;
+        }
+    };
+    assert.strictEqual(comSorteioFixo('Maria Padilha'), comSorteioFixo('Zé'));
+    const varias = new Set(Array.from({ length: 10 }, () => gerarSvg('Maria', 'roda', { previa: true }).svg));
+    assert.ok(varias.size > 1);
+});

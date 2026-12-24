@@ -2,7 +2,7 @@
  * gerador.js
  * A Tabela Quadrada (grátis) é desenhada aqui no navegador.
  * A Roda, o Selo Planetário e o SVG (Premium) vêm do servidor, que desconta
- * o crédito antes de devolver o desenho. Antes disso a pessoa vê uma prévia borrada.
+ * o crédito antes de devolver o desenho. Antes disso a pessoa vê um exemplo borrado, sorteado.
  * O navegador só mostra o saldo; quem decide é o servidor.
  */
 

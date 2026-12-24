@@ -1,5 +1,5 @@
-// Prévia de um sigilo Premium: borrada, com marca d'água e com os pontos
-// embaralhados. Não gasta crédito e não revela o sigilo verdadeiro.
+// Prévia de um sigilo Premium: um desenho sorteado no mesmo estilo, borrado e com
+// marca d'água. Não gasta crédito e nada do sigilo verdadeiro sai do servidor.
 
 const { json, erro, lerCorpo } = require('../lib/http');
 const { usuarioDoToken } = require('../lib/supabase');
