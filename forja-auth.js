@@ -38,7 +38,11 @@ const Forja = (() => {
 
     async function sessao() {
         const sb = await cliente();
-        const { data } = await sb.auth.getSession();
+        const { data, error } = await sb.auth.getSession();
+        // Internet falhou ao renovar o login: não é o mesmo que estar deslogado.
+        if (error && error.name === 'AuthRetryableFetchError') {
+            throw new Error('Não foi possível conferir seu login. Veja sua internet e tente de novo.');
+        }
         return data.session;
     }
 
@@ -52,6 +56,9 @@ const Forja = (() => {
                 data: { nome, whatsapp }
             }
         });
+        if (error && error.status === 429) {
+            throw new Error('Muitos pedidos de link seguidos. Espere alguns minutos e tente de novo.');
+        }
         if (error) throw new Error('Não foi possível enviar o link. Confira o e-mail e tente de novo.');
     }
 
