@@ -3,7 +3,7 @@
 
 const { json, erro, lerCorpo } = require('../lib/http');
 const { supabaseAdmin, usuarioDoToken, perfilDoUsuario, ehPremium } = require('../lib/supabase');
-const { impressaoDoSigilo, sigiloCifrado } = require('../lib/cripto');
+const { sigiloCifrado } = require('../lib/cripto');
 const { gerarSvg, METODOS, PLANETAS, CORES, FUNDOS, MAX_TEXTO } = require('../lib/sigilo');
 
 exports.handler = async function (event) {
@@ -34,55 +34,29 @@ exports.handler = async function (event) {
         if (!authUser) return erro(401, 'Faça login novamente.');
 
         const perfil = await perfilDoUsuario(authUser);
-        let creditos = null;
+        const premium = ehPremium(perfil);
 
-        // O mesmo sigilo já pago antes sai de graça, sem gastar outro crédito.
-        // Sem impressão = linha antiga, ainda não criptografada: compara direto.
-        const impressao = impressaoDoSigilo(authUser.id, texto, sigilo.svg);
-        const { data: anteriores, error: erroBusca } = await supabaseAdmin()
-            .from('sigilos')
-            .select('impressao, texto, svg')
-            .eq('auth_user_id', authUser.id)
-            .or(`impressao.eq.${impressao},impressao.is.null`)
-            .order('criado_em', { ascending: false })
-            .limit(100);
-        if (erroBusca) throw erroBusca;
-        if ((anteriores || []).some((s) => s.impressao === impressao || (s.texto === texto && s.svg === sigilo.svg))) {
-            return json(200, {
-                svg: sigilo.svg,
-                letras: sigilo.letras,
-                numeros: sigilo.numeros,
-                creditos: ehPremium(perfil) ? null : perfil.creditos,
-                premium: ehPremium(perfil)
-            });
-        }
-
-        if (!ehPremium(perfil)) {
-            const { data, error } = await supabaseAdmin()
-                .rpc('gastar_credito', { p_auth_user_id: authUser.id });
-            if (error) throw error;
-            if (data === null || data === undefined) {
-                return erro(402, 'Créditos insuficientes.');
-            }
-            creditos = data;
-        }
-
-        // Guarda no histórico. Se falhar, o sigilo já pago é entregue mesmo assim.
-        const { error: erroHistorico } = await supabaseAdmin().from('sigilos').insert({
-            auth_user_id: authUser.id,
-            metodo,
-            planeta: metodo === 'planetaria' ? planeta : null,
-            cor,
-            ...sigiloCifrado(authUser.id, texto, sigilo.svg)
+        // O banco confere, cobra e guarda no histórico de uma vez só. O mesmo sigilo já
+        // pago antes sai de graça, mesmo com dois pedidos chegando juntos.
+        const cifrado = sigiloCifrado(authUser.id, texto, sigilo.svg);
+        const { data, error } = await supabaseAdmin().rpc('cobrar_sigilo', {
+            p_auth_user_id: authUser.id,
+            p_impressao: cifrado.impressao,
+            p_metodo: metodo,
+            p_planeta: metodo === 'planetaria' ? planeta : null,
+            p_cor: cor,
+            p_texto: cifrado.texto,
+            p_svg: cifrado.svg
         });
-        if (erroHistorico) console.error('gerar-sigilo: histórico', erroHistorico.message);
+        if (error) throw error;
+        if (data.situacao === 'sem_credito') return erro(402, 'Créditos insuficientes.');
 
         return json(200, {
             svg: sigilo.svg,
             letras: sigilo.letras,
             numeros: sigilo.numeros,
-            creditos,
-            premium: ehPremium(perfil)
+            creditos: premium ? null : data.creditos,
+            premium
         });
     } catch (e) {
         console.error('gerar-sigilo:', e.message);

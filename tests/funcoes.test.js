@@ -18,7 +18,6 @@ const db = { perfil: null, saldo: 0, rpcs: [], historico: [], apagados: [], auth
 function consulta(tabela) {
     const filtros = {};
     const q = {
-        insert: async (linha) => { if (tabela === 'sigilos') db.historico.push(linha); return { error: null }; },
         select: () => q,
         delete: () => { q.apagar = true; return q; },
         eq: (campo, valor) => { filtros[campo] = valor; return q; },
@@ -44,10 +43,20 @@ require.cache[libSupabase] = {
             auth: { admin: { deleteUser: async (id) => { db.authApagados.push(id); return { error: null }; } } },
             rpc: async (nome, args) => {
                 db.rpcs.push({ nome, args });
-                if (nome === 'gastar_credito') {
-                    if (db.saldo <= 0) return { data: null, error: null };
-                    db.saldo -= 1;
-                    return { data: db.saldo, error: null };
+                // Mesmas regras da função do banco (testada em tests/banco.sh).
+                if (nome === 'cobrar_sigilo') {
+                    if (db.falhaCobranca) return { data: null, error: { message: 'fora do ar' } };
+                    const ilimitado = db.perfil.is_admin || db.perfil.creditos >= 999999;
+                    const situacao = db.historico.some((h) => h.auth_user_id === args.p_auth_user_id && h.impressao === args.p_impressao)
+                        ? 'repetido' : (!ilimitado && db.saldo <= 0 ? 'sem_credito' : 'novo');
+                    if (situacao === 'novo') {
+                        if (!ilimitado) db.saldo -= 1;
+                        db.historico.push({
+                            auth_user_id: args.p_auth_user_id, impressao: args.p_impressao, metodo: args.p_metodo,
+                            planeta: args.p_planeta, cor: args.p_cor, texto: args.p_texto, svg: args.p_svg
+                        });
+                    }
+                    return { data: { situacao, creditos: db.saldo }, error: null };
                 }
                 return { data: true, error: null };
             }
@@ -103,10 +112,11 @@ test('gerar-sigilo: com crédito desconta 1 e entrega o SVG', async () => {
 });
 
 test('gerar-sigilo: admin não gasta crédito', async () => {
-    db.perfil = { creditos: 0, is_admin: true }; db.rpcs = [];
+    db.perfil = { creditos: 0, is_admin: true }; db.saldo = 0; db.historico = [];
     const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'abc', metodo: 'roda' } }));
     assert.strictEqual(r.statusCode, 200);
-    assert.strictEqual(db.rpcs.length, 0);
+    assert.strictEqual(db.saldo, 0);
+    assert.strictEqual(JSON.parse(r.body).creditos, null);
 });
 
 test('gerar-sigilo: texto sem consoante é recusado antes de cobrar', async () => {
@@ -282,13 +292,13 @@ test('gerar-sigilo: o mesmo sigilo não é cobrado duas vezes', async () => {
     assert.strictEqual(db.saldo, 0);
 });
 
-test('gerar-sigilo: sigilo antigo, ainda sem criptografia, não é cobrado de novo', async () => {
-    const { gerarSvg } = require('../netlify/lib/sigilo');
-    db.perfil = { creditos: 1, is_admin: false }; db.saldo = 1;
-    const svg = gerarSvg('Maria', 'roda', { cor: 'dourado', fundo: 'transparente' }).svg;
-    db.historico = [{ auth_user_id: 'uuid-1', texto: 'Maria', svg, impressao: null }];
+test('gerar-sigilo: se o banco falhar, não entrega nem cobra', async () => {
+    db.perfil = { creditos: 1, is_admin: false }; db.saldo = 1; db.historico = [];
+    db.falhaCobranca = true;
     const r = await fn('gerar-sigilo')(evento({ token: 'valido', body: { texto: 'Maria', metodo: 'roda' } }));
-    assert.strictEqual(r.statusCode, 200);
+    db.falhaCobranca = false;
+    assert.strictEqual(r.statusCode, 500);
+    assert.ok(!r.body.includes('<svg'));
     assert.strictEqual(db.saldo, 1);
 });
 
