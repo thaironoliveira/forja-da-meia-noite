@@ -90,6 +90,15 @@ async function perfilDoUsuario(authUser) {
         whatsapp: cifrar(textoCurto(meta.whatsapp, 30), 'usuarios.whatsapp', authUser.id)
     };
     ({ data: perfil, error } = await db.from('usuarios').insert(novo).select(CAMPOS).single());
+    if (error && error.code === '23505') {
+        // Outro pedido da mesma pessoa criou o perfil neste instante: usa o que já existe.
+        const { data: existente, error: erroBusca } = await db
+            .from('usuarios').select(CAMPOS)
+            .eq('auth_user_id', authUser.id)
+            .maybeSingle();
+        if (erroBusca) throw erroBusca;
+        if (existente) return existente;
+    }
     if (error) throw error;
     await limparDadosDoLogin(authUser);
     return perfil;
@@ -102,9 +111,9 @@ async function limparDadosDoLogin(authUser) {
     if (error) console.error('limpar_dados_do_login:', error.message);
 }
 
-// Impede que "_" ou "%" num e-mail virem curingas e casem com o e-mail de outra pessoa.
+// Impede que "_", "%" ou "*" (que o Supabase lê como "%") num e-mail virem curingas e casem com o e-mail de outra pessoa.
 function escaparLike(texto) {
-    return texto.replace(/[\\%_]/g, (c) => '\\' + c);
+    return texto.replace(/[\\%_*]/g, (c) => '\\' + c);
 }
 
 function textoCurto(valor, max) {

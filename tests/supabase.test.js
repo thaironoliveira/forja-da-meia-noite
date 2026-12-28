@@ -10,6 +10,7 @@ process.env.CHAVE_DADOS = Buffer.alloc(32, 7).toString('base64');
 let linhas = [];
 let respostaAuth = null;
 let rpcs = [];
+let antesDeInserir = null; // simula outro pedido chegando no mesmo instante
 
 function tabela() {
     const filtros = [];
@@ -22,8 +23,13 @@ function tabela() {
         eq: (c, v) => { filtros.push((l) => l[c] === v); return q; },
         is: (c, v) => { filtros.push((l) => (l[c] ?? null) === v); return q; },
         ilike: (c, v) => {
-            const literal = v.replace(/\\(.)/g, '$1').toLowerCase();
-            filtros.push((l) => l[c].toLowerCase() === literal);
+            // Como no Supabase: "*" vira "%"; com barra antes, o caractere é literal.
+            const padrao = v.replace(/\*/g, '%').replace(/\\?[^]/g, (p) => {
+                if (p === '%') return '.*';
+                if (p === '_') return '.';
+                return p.slice(-1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            });
+            filtros.push((l) => new RegExp(`^${padrao}$`, 'i').test(l[c]));
             return q;
         },
         maybeSingle: async () => executar(),
@@ -31,6 +37,7 @@ function tabela() {
     };
     function executar() {
         if (acao === 'insert') {
+            if (antesDeInserir) { antesDeInserir(); antesDeInserir = null; }
             const repetido = linhas.some((l) => (valores.whatsapp && l.whatsapp === valores.whatsapp) || l.email === valores.email);
             if (repetido) return { data: null, error: { code: '23505', message: 'duplicado' } };
             const nova = { id: linhas.length + 1, creditos: 0, is_admin: false, ...valores };
@@ -101,4 +108,21 @@ test('nome e WhatsApp são gravados criptografados e saem do cadastro de login',
     assert.ok(!JSON.stringify(linhas).includes('11999990000'));
     assert.strictEqual(decifrar(p.whatsapp, 'usuarios.whatsapp', 'u1'), '11999990000');
     assert.deepStrictEqual(rpcs, [{ nome: 'limpar_dados_do_login', args: { p_auth_user_id: 'u1' } }]);
+});
+
+test('dois primeiros acessos ao mesmo tempo usam o mesmo perfil, sem erro', async () => {
+    linhas = [];
+    antesDeInserir = () => linhas.push({ id: 5, email: 'nova@exemplo.com', creditos: 0, is_admin: false, auth_user_id: 'u1' });
+    const p = await perfilDoUsuario(USUARIO);
+    assert.strictEqual(p.id, 5);
+    assert.strictEqual(linhas.length, 1);
+});
+
+test('"*", "%" e "_" num e-mail não ligam a conta antiga de outra pessoa', async () => {
+    for (const email of ['mar*@exemplo.com', 'mar%@exemplo.com', 'mari_@exemplo.com']) {
+        linhas = [{ id: 9, email: 'maria@exemplo.com', creditos: 3, is_admin: false, auth_user_id: null }];
+        const p = await perfilDoUsuario({ ...USUARIO, email });
+        assert.notStrictEqual(p.id, 9, email);
+        assert.strictEqual(linhas[0].auth_user_id, null);
+    }
 });

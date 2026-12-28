@@ -51,8 +51,22 @@ let creditos = 0;
 // O que está na tela: o pedido e o resultado ({ tipo: 'tabela', numeros } ou { tipo: 'svg', svg })
 let pedidoAtual = null;
 let resultadoAtual = null;
-// Último sigilo Premium já pago (para não cobrar de novo pelo mesmo)
-let ultimoPremium = null; // { chave, svg }
+// Sigilos Premium já pagos (chave -> svg), para não cobrar nem mostrar planos de novo pelo mesmo
+const pagos = new Map();
+// O saldo só vale depois que o servidor respondeu
+let perfilCarregado = false;
+// Uma ação por vez: forjar, desbloquear, baixar SVG e abrir do histórico mexem na mesma tela
+let ocupado = false;
+
+async function umaPorVez(acao) {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+        await acao();
+    } finally {
+        ocupado = false;
+    }
+}
 
 function valorMarcado(nome) {
     const marcado = document.querySelector(`input[name="${nome}"]:checked`);
@@ -95,6 +109,7 @@ function atualizarStatusHUD() {
 }
 
 function aplicarPerfil(perfil) {
+    perfilCarregado = true;
     isPremium = Boolean(perfil.premium);
     creditos = isPremium ? 0 : Number(perfil.creditos) || 0;
     contaEmailEl.textContent = perfil.email || '';
@@ -118,6 +133,11 @@ function encerrarEspera() {
     history.replaceState(null, '', window.location.pathname);
 }
 
+// Antes de decidir entre prévia, planos ou sigilo, precisa do saldo de verdade.
+async function garantirPerfil() {
+    if (!perfilCarregado) aplicarPerfil(await Forja.api('perfil'));
+}
+
 async function carregarPerfil(tentativas = 0, creditosAntes = null) {
     try {
         const perfil = await Forja.api('perfil');
@@ -138,7 +158,8 @@ async function carregarPerfil(tentativas = 0, creditosAntes = null) {
             encerrarEspera();
             if (!chegou) {
                 statusTextoEl.textContent = 'Pagamento em análise';
-                alert('Seu pagamento ainda está sendo confirmado pelo Mercado Pago. ' +
+                alert('Ainda não vimos um crédito novo. Se o seu saldo já está certo, não precisa fazer nada. ' +
+                    'Se não, o Mercado Pago ainda está confirmando o pagamento. ' +
                     'Os créditos entram sozinhos assim que ele for aprovado: é só abrir o site de novo daqui a pouco.');
             }
             return;
@@ -158,8 +179,29 @@ async function carregarPerfil(tentativas = 0, creditosAntes = null) {
     }
 }
 
+async function sessaoComInsistencia() {
+    for (let tentativa = 1; ; tentativa++) {
+        try {
+            return await Forja.sessao();
+        } catch (error) {
+            if (tentativa >= 3) throw error;
+            await new Promise((r) => setTimeout(r, 1500));
+        }
+    }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
-    const s = await Forja.sessao().catch(() => null);
+    let s;
+    try {
+        s = await sessaoComInsistencia();
+    } catch (error) {
+        // Sem conexão não é o mesmo que sem login. Fica na página: o link do e-mail
+        // só vale uma vez e continua no endereço para quando a pessoa recarregar.
+        console.error('Sessão:', error.message);
+        statusTextoEl.textContent = 'não carregou. Recarregue a página para entrar.';
+        creditosInfoEl.hidden = true;
+        return;
+    }
     if (!s) {
         if (Forja.linkVencido) window.location.href = 'index.html?link=vencido#entrar';
         else if (Forja.falhaLogin) window.location.href = 'index.html?link=falhou#entrar';
@@ -335,34 +377,35 @@ function baixarSvg(svg) {
     setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-let baixandoSvg = false; // evita cobrar duas vezes em cliques seguidos
-
-btnDownloadSVG.addEventListener('click', async (event) => {
+btnDownloadSVG.addEventListener('click', (event) => {
     event.preventDefault();
-    if (!pedidoAtual || baixandoSvg) return;
+    umaPorVez(baixarSvgAtual); // também evita cobrar duas vezes em cliques seguidos
+});
+
+async function baixarSvgAtual() {
+    if (!pedidoAtual) return;
 
     // Já pago (Roda, Selo ou histórico): baixa sem cobrar de novo.
-    if (ultimoPremium && ultimoPremium.chave === chaveDo(pedidoAtual)) {
-        baixarSvg(ultimoPremium.svg);
+    const pago = pagos.get(chaveDo(pedidoAtual));
+    if (pago) {
+        baixarSvg(pago);
         return;
     }
-    if (semCredito()) {
-        abrirModalPremium();
-        return;
-    }
-    if (!isPremium && !confirm('Você gostaria de gastar 1 crédito Premium para baixar este sigilo em SVG?')) {
-        return;
-    }
-    baixandoSvg = true;
     try {
+        await garantirPerfil();
+        if (semCredito()) {
+            abrirModalPremium();
+            return;
+        }
+        if (!isPremium && !confirm('Você gostaria de gastar 1 crédito Premium para baixar este sigilo em SVG?')) {
+            return;
+        }
         const resultado = await pedirPremium(pedidoAtual);
         baixarSvg(resultado.svg);
     } catch (error) {
         tratarErro(error);
-    } finally {
-        baixandoSvg = false;
     }
-});
+}
 
 /* ---------------- PREMIUM ---------------- */
 
@@ -386,7 +429,7 @@ async function pedirPremium(pedido) {
         creditos = resultado.creditos;
     }
     atualizarStatusHUD();
-    ultimoPremium = { chave: chaveDo(pedido), svg: resultado.svg };
+    pagos.set(chaveDo(pedido), resultado.svg);
     carregarHistorico();
     return resultado;
 }
@@ -403,7 +446,10 @@ function tratarErro(error) {
 }
 
 async function revelar(pedido) {
-    const resultado = await pedirPremium(pedido);
+    await mostrarRevelado(pedido, await pedirPremium(pedido));
+}
+
+async function mostrarRevelado(pedido, resultado) {
     resultadoAtual = { tipo: 'svg', svg: resultado.svg };
     await mostrarNaTela(pedido, resultadoAtual);
     mostrarPassos(resultado.letras, resultado.numeros);
@@ -421,7 +467,9 @@ document.querySelectorAll('input[name="metodo"]').forEach((radio) => {
 
 /* ---------------- BOTÃO FORJAR ---------------- */
 
-btnGerar.addEventListener('click', async () => {
+btnGerar.addEventListener('click', () => umaPorVez(forjar));
+
+async function forjar() {
     const pedido = lerPedido();
     const { letras, numeros } = processarTexto(pedido.texto);
     if (!numeros.length) {
@@ -449,9 +497,12 @@ btnGerar.addEventListener('click', async () => {
     btnGerar.disabled = true;
     btnGerar.textContent = 'Forjando...';
     try {
-        const jaPago = ultimoPremium && ultimoPremium.chave === chaveDo(pedido);
-        if (isPremium || jaPago) {
-            await revelar(pedido); // ilimitado ou já pago: direto ao sigilo verdadeiro, sem cobrar
+        const pago = pagos.get(chaveDo(pedido));
+        if (!pago) await garantirPerfil();
+        if (pago) {
+            await mostrarRevelado(pedido, { svg: pago, letras, numeros }); // já pago: sem cobrar de novo
+        } else if (isPremium) {
+            await revelar(pedido);
         } else {
             const { svg } = await Forja.api('previa-sigilo', { method: 'POST', body: pedido });
             await mostrarNaTela(pedido, { tipo: 'svg', svg });
@@ -464,10 +515,18 @@ btnGerar.addEventListener('click', async () => {
         btnGerar.disabled = false;
         btnGerar.textContent = 'Forjar Sigilo';
     }
-});
+}
 
-btnDesbloquear.addEventListener('click', async () => {
+btnDesbloquear.addEventListener('click', () => umaPorVez(desbloquear));
+
+async function desbloquear() {
     if (!pedidoAtual) return;
+    // A prévia é só um exemplo, então a pessoa não teria como notar que o crédito
+    // iria para o texto ou a cor de antes.
+    if (chaveDo(lerPedido()) !== chaveDo(pedidoAtual)) {
+        alert('Você mudou o texto ou as opções depois de forjar. Toque em "Forjar Sigilo" de novo antes de desbloquear. Nenhum crédito foi usado.');
+        return;
+    }
     if (semCredito()) {
         abrirModalPremium();
         return;
@@ -482,7 +541,7 @@ btnDesbloquear.addEventListener('click', async () => {
         btnDesbloquear.disabled = false;
         mostrarCortina(!cortinaPrevia.hidden);
     }
-});
+}
 
 /* ---------------- HISTÓRICO ---------------- */
 
@@ -494,7 +553,10 @@ async function carregarHistorico() {
         const { sigilos } = await Forja.api('meus-sigilos');
         historicoLista.replaceChildren();
         historicoBox.hidden = !sigilos.length;
-        sigilos.forEach((item) => historicoLista.appendChild(cartaoDoHistorico(item)));
+        sigilos.forEach((item) => {
+            pagos.set(chaveDo(pedidoDoHistorico(item)), item.svg);
+            historicoLista.appendChild(cartaoDoHistorico(item));
+        });
     } catch (error) {
         console.error('Histórico:', error.message);
     }
@@ -518,7 +580,7 @@ function cartaoDoHistorico(item) {
     detalhe.textContent = item.planeta ? `${estilo} · ${NOMES_PLANETA[item.planeta] || item.planeta}` : estilo;
 
     botao.append(img, titulo, detalhe);
-    botao.addEventListener('click', () => abrirDoHistorico(item));
+    botao.addEventListener('click', () => umaPorVez(() => abrirDoHistorico(item)));
     return botao;
 }
 
@@ -527,16 +589,19 @@ function fundoDoSvg(svg) {
     return svg.includes(COR_FUNDO.claro) ? 'claro' : 'escuro';
 }
 
-async function abrirDoHistorico(item) {
-    pedidoAtual = {
+function pedidoDoHistorico(item) {
+    return {
         texto: item.texto,
         metodo: item.metodo,
         planeta: item.planeta || undefined,
         cor: item.cor,
         fundo: fundoDoSvg(item.svg)
     };
+}
+
+async function abrirDoHistorico(item) {
+    pedidoAtual = pedidoDoHistorico(item);
     resultadoAtual = { tipo: 'svg', svg: item.svg };
-    ultimoPremium = { chave: chaveDo(pedidoAtual), svg: item.svg };
     inputIntencao.value = item.texto;
     mostrarCortina(false);
     mostrarPassos('', []);
