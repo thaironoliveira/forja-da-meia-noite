@@ -248,14 +248,14 @@ function abrirLogin(motivo) {
     if (motivo === 'baixar') window.Medir?.etapa('quis_baixar');
 }
 
-// Nesta aba, guarda o pedido inteiro (volta do Google). No endereço, para o caso de o login
+// Neste navegador, guarda o pedido inteiro por até 1 hora (volta do Google ou do link do e-mail). No endereço, para o caso de o login
 // terminar em outro navegador, vão só os números, a cor e o fundo: nunca o texto da intenção.
 function guardarSigilo() {
     const codigo = pedidoAtual && resultadoAtual && resultadoAtual.tipo === 'tabela'
         ? `${pedidoAtual.cor}-${pedidoAtual.fundo}-${resultadoAtual.numeros.join('')}` : '';
     Forja.volta.busca = codigo && `?sigilo=${codigo}`;
     try {
-        if (pedidoAtual) sessionStorage.setItem('forjaPendente', JSON.stringify({ ...pedidoAtual, codigo }));
+        if (pedidoAtual) localStorage.setItem('forjaPendente', JSON.stringify({ ...pedidoAtual, codigo, em: Date.now() }));
     } catch (e) { /* sem espaço guardado, vale o que está no endereço */ }
 }
 
@@ -268,8 +268,10 @@ async function restaurarSigilo() {
     let codigo = new URLSearchParams(window.location.search).get('sigilo');
     let pendente = null;
     try {
-        pendente = JSON.parse(sessionStorage.getItem('forjaPendente') || 'null');
-        if (logado) sessionStorage.removeItem('forjaPendente');
+        pendente = JSON.parse(localStorage.getItem('forjaPendente') || 'null');
+        const venceu = pendente && !(Date.now() - pendente.em < 60 * 60 * 1000);
+        if (logado || venceu) localStorage.removeItem('forjaPendente');
+        if (venceu) pendente = null;
     } catch (e) { /* ignora */ }
     if (window.location.search && !veioDoPagamento) history.replaceState(null, '', window.location.pathname);
     if (pedidoAtual) return; // a pessoa já forjou outro enquanto a página carregava
