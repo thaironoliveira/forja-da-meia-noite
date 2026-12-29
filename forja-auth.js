@@ -52,7 +52,7 @@ const Forja = (() => {
         const { error } = await sb.auth.signInWithOtp({
             email,
             options: {
-                emailRedirectTo: `${window.location.origin}/gerador.html`,
+                emailRedirectTo: `${window.location.origin}/gerador.html${volta.busca}`,
                 data: { nome, whatsapp }
             }
         });
@@ -67,9 +67,26 @@ const Forja = (() => {
         return /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
     }
 
-    // Só oferece o Google se ele estiver ligado no Supabase e puder funcionar neste navegador.
+    // O que o endereço leva para o gerador depois do login (o gerador põe aqui o sigilo grátis,
+    // só os números e as cores, para ele aparecer mesmo se o link abrir em outro navegador).
+    const volta = { busca: '' };
+
+    // Dentro do Instagram: leva a pessoa para o navegador do celular, onde o Google funciona
+    // e dá para baixar. No Android abre direto. No iPhone só o menu do app consegue, então
+    // o endereço da página já fica pronto para quando ela tocar em "Abrir no navegador".
+    function abrirForaDoApp() {
+        const busca = new URLSearchParams(volta.busca);
+        busca.set('entrar', 'google');
+        const caminho = `/gerador.html?${busca}`;
+        history.replaceState(null, '', caminho);
+        if (/Android/i.test(navigator.userAgent)) {
+            window.location.href = `intent://${window.location.host}${caminho}#Intent;scheme=https;` +
+                'action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+        }
+    }
+
+    // Só oferece o Google se ele estiver ligado no Supabase.
     async function googleDisponivel() {
-        if (navegadorDeApp()) return false;
         const cfg = await configuracao();
         const r = await fetch(`${cfg.supabaseUrl}/auth/v1/settings`, { headers: { apikey: cfg.supabaseAnonKey } });
         if (!r.ok) return false;
@@ -161,5 +178,5 @@ const Forja = (() => {
 
     contar('visita');
 
-    return { contar, marcarDono, cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, falhaLogin, sair, api };
+    return { volta, navegadorDeApp, abrirForaDoApp, contar, marcarDono, cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, falhaLogin, sair, api };
 })();

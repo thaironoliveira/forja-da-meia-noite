@@ -57,6 +57,10 @@ const pagos = new Map();
 let perfilCarregado = false;
 // Uma ação por vez: forjar, desbloquear, baixar SVG e abrir do histórico mexem na mesma tela
 let ocupado = false;
+// Sem login a pessoa só cria e vê o sigilo grátis
+let logado = false;
+let sessaoResolvida;
+const sessaoPronta = new Promise((resolve) => { sessaoResolvida = resolve; });
 
 async function umaPorVez(acao) {
     if (ocupado) return;
@@ -198,22 +202,117 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Sem conexão não é o mesmo que sem login. Fica na página: o link do e-mail
         // só vale uma vez e continua no endereço para quando a pessoa recarregar.
         console.error('Sessão:', error.message);
+        $('statusUsuario').hidden = false;
+        sessaoResolvida();
         statusTextoEl.textContent = 'não carregou. Recarregue a página para entrar.';
         creditosInfoEl.hidden = true;
         return;
     }
-    if (!s) {
-        if (Forja.linkVencido) window.location.href = 'index.html?link=vencido#entrar';
-        else if (Forja.falhaLogin) window.location.href = 'index.html?link=falhou#entrar';
-        else if (veioDoPagamento) window.location.href = 'index.html?pagamento=retorno#entrar';
-        else window.location.href = 'index.html';
+    logado = Boolean(s);
+    $('visitanteBox').hidden = logado;
+    $('statusUsuario').hidden = !logado;
+    $('contaBox').hidden = !logado;
+    const entrarComGoogle = new URLSearchParams(window.location.search).get('entrar') === 'google';
+    sessaoResolvida();
+    await restaurarSigilo();
+
+    if (!logado) {
+        window.Medir?.ligar();
+        window.Medir?.etapa('abriu_gerador');
+        if (Forja.linkVencido || Forja.falhaLogin || veioDoPagamento) abrirLogin('voltar'); // o motivo aparece no formulário
+        else if (entrarComGoogle) continuarNoGoogle();
         return;
     }
     carregarHistorico();
     await carregarPerfil(); // antes de medir: é aqui que o aparelho do dono é marcado
     window.Medir?.ligar();
+    window.Medir?.etapa('abriu_gerador');
     window.Medir?.etapa('entrou');
 });
+
+/* ---------------- VISITANTE SEM LOGIN ---------------- */
+
+// Quem ainda não entrou cria e vê o sigilo grátis. O login é pedido para baixar e para o Premium.
+const TEXTOS_LOGIN = {
+    baixar: ['Seu sigilo está pronto!', 'Entre para baixar. É grátis e o seu sigilo fica guardado enquanto isso.'],
+    premium: ['Estilo Premium', 'Entre para ver um exemplo deste estilo e desbloquear o seu.'],
+    voltar: ['Entrar', 'Entre com o mesmo e-mail de antes para ver seus créditos e sigilos.']
+};
+const FUNDOS = ['transparente', 'escuro', 'claro'];
+
+function abrirLogin(motivo) {
+    guardarSigilo();
+    [$('loginTitulo').textContent, $('loginTexto').textContent] = TEXTOS_LOGIN[motivo];
+    overlay.style.display = 'block';
+    $('loginModal').style.display = 'block';
+    if (motivo === 'baixar') window.Medir?.etapa('quis_baixar');
+}
+
+// Neste navegador, guarda o pedido inteiro por até 1 hora (volta do Google ou do link do e-mail). No endereço, para o caso de o login
+// terminar em outro navegador, vão só os números, a cor e o fundo: nunca o texto da intenção.
+function guardarSigilo() {
+    const codigo = pedidoAtual && resultadoAtual && resultadoAtual.tipo === 'tabela'
+        ? `${pedidoAtual.cor}-${pedidoAtual.fundo}-${resultadoAtual.numeros.join('')}` : '';
+    Forja.volta.busca = codigo && `?sigilo=${codigo}`;
+    try {
+        if (pedidoAtual) localStorage.setItem('forjaPendente', JSON.stringify({ ...pedidoAtual, codigo, em: Date.now() }));
+    } catch (e) { /* sem espaço guardado, vale o que está no endereço */ }
+}
+
+function marcar(nome, valor) {
+    const campo = [...document.querySelectorAll(`input[name="${nome}"]`)].find((r) => r.value === valor);
+    if (campo) campo.checked = true;
+}
+
+async function restaurarSigilo() {
+    let codigo = new URLSearchParams(window.location.search).get('sigilo');
+    let pendente = null;
+    try {
+        pendente = JSON.parse(localStorage.getItem('forjaPendente') || 'null');
+        const venceu = pendente && !(Date.now() - pendente.em < 60 * 60 * 1000);
+        if (logado || venceu) localStorage.removeItem('forjaPendente');
+        if (venceu) pendente = null;
+    } catch (e) { /* ignora */ }
+    if (window.location.search && !veioDoPagamento) history.replaceState(null, '', window.location.pathname);
+    if (pedidoAtual) return; // a pessoa já forjou outro enquanto a página carregava
+
+    // Quem veio do Instagram para este navegador só tem o código, também na volta do Google.
+    if (!codigo && pendente && !pendente.texto) codigo = pendente.codigo;
+    const partes = /^([a-z]+)-([a-z]+)-([1-9]{1,21})$/.exec(codigo || '');
+
+    if (pendente && pendente.texto) {
+        inputIntencao.value = pendente.texto;
+        ['metodo', 'planeta', 'cor', 'fundo'].forEach((nome) => marcar(nome, pendente[nome]));
+        planetasBox.hidden = valorMarcado('metodo') !== 'planetaria';
+        if (logado || pendente.metodo === 'tabela') await umaPorVez(() => forjar(true));
+    } else if (partes && Object.hasOwn(CORES, partes[1]) && FUNDOS.includes(partes[2])) {
+        const [, cor, fundo, numeros] = partes;
+        marcar('cor', cor);
+        marcar('fundo', fundo);
+        pedidoAtual = { texto: '', metodo: 'tabela', planeta: undefined, cor, fundo };
+        resultadoAtual = { tipo: 'tabela', numeros: [...numeros].map(Number) };
+        mostrarPassos('', resultadoAtual.numeros);
+        await mostrarNaTela(pedidoAtual, resultadoAtual);
+        mostrarDownloads(true);
+    }
+    if (!pedidoAtual) return;
+    $('avisoPronto').hidden = !logado || !resultadoAtual;
+    tela.scrollIntoView({ block: 'center' });
+}
+
+// Veio do Instagram para o navegador do celular pelo botão do Google: segue direto para o login.
+async function continuarNoGoogle() {
+    guardarSigilo();
+    try {
+        if (!Forja.navegadorDeApp() && await Forja.googleDisponivel()) {
+            await Forja.entrarComGoogle();
+            return;
+        }
+    } catch (error) {
+        console.error('Google:', error.message);
+    }
+    abrirLogin(resultadoAtual ? 'baixar' : 'voltar');
+}
 
 /* ---------------- TEXTO -> NÚMEROS ---------------- */
 
@@ -352,12 +451,19 @@ function baixarArquivo(href, nome) {
 function mostrarDownloads(mostrar) {
     btnDownloadPNG.style.display = mostrar ? 'block' : 'none';
     btnDownloadSVG.style.display = mostrar ? 'block' : 'none';
+    $('dicaBaixar').hidden = !mostrar || logado;
+    $('avisoPronto').hidden = true;
 }
 
 // PNG grande (1200 px), desenhado de novo em alta resolução.
 btnDownloadPNG.addEventListener('click', async (event) => {
     event.preventDefault();
     if (!pedidoAtual || !resultadoAtual) return;
+    await sessaoPronta;
+    if (!logado) {
+        abrirLogin('baixar');
+        return;
+    }
     const grande = document.createElement('canvas');
     grande.width = TAMANHO * ESCALA_PNG;
     grande.height = TAMANHO * ESCALA_PNG;
@@ -369,6 +475,7 @@ btnDownloadPNG.addEventListener('click', async (event) => {
     grande.toBlob((blob) => {
         const url = URL.createObjectURL(blob);
         baixarArquivo(url, 'sigilo_forja_da_meia_noite.png');
+        window.Medir?.etapa('baixou');
         setTimeout(() => URL.revokeObjectURL(url), 5000);
     }, 'image/png');
 });
@@ -386,6 +493,16 @@ btnDownloadSVG.addEventListener('click', (event) => {
 
 async function baixarSvgAtual() {
     if (!pedidoAtual) return;
+    await sessaoPronta;
+    if (!logado) {
+        abrirLogin('baixar');
+        return;
+    }
+    if (!pedidoAtual.texto) {
+        // O sigilo veio pelo endereço, sem o texto, e o SVG é feito no servidor a partir dele.
+        alert('Para baixar em SVG, digite sua intenção de novo e toque em "Forjar Sigilo". Nenhum crédito foi usado.');
+        return;
+    }
 
     // Já pago (Roda, Selo ou histórico): baixa sem cobrar de novo.
     const pago = pagos.get(chaveDo(pedidoAtual));
@@ -470,9 +587,9 @@ document.querySelectorAll('input[name="metodo"]').forEach((radio) => {
 
 /* ---------------- BOTÃO FORJAR ---------------- */
 
-btnGerar.addEventListener('click', () => umaPorVez(forjar));
+btnGerar.addEventListener('click', () => umaPorVez(() => forjar()));
 
-async function forjar() {
+async function forjar(restaurando = false) {
     const pedido = lerPedido();
     const { letras, numeros } = processarTexto(pedido.texto);
     if (!numeros.length) {
@@ -493,11 +610,16 @@ async function forjar() {
         mostrarPassos(letras, numeros);
         await mostrarNaTela(pedido, resultadoAtual);
         mostrarDownloads(true);
-        Forja.contar('sigilo_gratis');
+        if (!restaurando) Forja.contar('sigilo_gratis');
         window.Medir?.etapa('forjou');
         return;
     }
 
+    await sessaoPronta;
+    if (!logado) {
+        abrirLogin('premium');
+        return;
+    }
     btnGerar.disabled = true;
     btnGerar.textContent = 'Forjando...';
     try {
@@ -621,12 +743,15 @@ function abrirModalPremium() {
     overlay.style.display = 'block';
     premiumModal.style.display = 'block';
 }
-function fecharModalPremium() {
+function fecharModais() {
     overlay.style.display = 'none';
     premiumModal.style.display = 'none';
+    $('loginModal').style.display = 'none';
 }
-$('btnCloseModal').addEventListener('click', fecharModalPremium);
-overlay.addEventListener('click', fecharModalPremium);
+$('btnCloseModal').addEventListener('click', fecharModais);
+$('btnFecharLogin').addEventListener('click', fecharModais);
+$('btnJaTenhoConta').addEventListener('click', () => abrirLogin('voltar'));
+overlay.addEventListener('click', fecharModais);
 $('btnIrParaPlanos').addEventListener('click', () => {
     window.location.href = 'pagamento.html';
 });

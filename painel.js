@@ -190,11 +190,11 @@ function mostrarEtapas() {
     const lista = semMedicao() ? [] : dados.etapas;
     const visitas = dados.etapas[0].total;
 
-    // Maior perda até o sigilo: a partir daí (planos, pagamento) é normal ser uma parte pequena.
-    const ateForjar = lista.slice(0, lista.findIndex((e) => e.id === 'forjou') + 1);
+    // Maior perda até baixar: a partir daí (planos, pagamento) é normal ser uma parte pequena.
+    const ateBaixar = lista.slice(0, lista.findIndex((e) => e.id === 'baixou') + 1);
     let pior = null;
-    ateForjar.forEach((e, i) => {
-        const perda = i ? ateForjar[i - 1].total - e.total : 0;
+    ateBaixar.forEach((e, i) => {
+        const perda = i ? ateBaixar[i - 1].total - e.total : 0;
         if (perda > 0 && (!pior || perda > pior.perda)) pior = { id: e.id, perda };
     });
     $('etapas').replaceChildren(...lista.map((e) => {

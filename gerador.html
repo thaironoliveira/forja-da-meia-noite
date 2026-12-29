@@ -10,7 +10,12 @@
     <div class="container">
         <h1>Forja da Meia Noite</h1>
         
-        <div id="statusUsuario" class="status-usuario" data-secao="conta">
+        <p id="visitanteBox" class="visitante" hidden>
+            Crie seu sigilo grátis agora, sem cadastro.
+            <button type="button" id="btnJaTenhoConta" class="btn-link" data-mapa="ja_tenho_conta">Já tenho conta</button>
+        </p>
+
+        <div id="statusUsuario" class="status-usuario" data-secao="conta" hidden>
             <div class="status-info">
                 Status: <span id="statusTexto">Usuário Gratuito</span>
                 <span id="creditosInfo">(<span id="creditosContador">0</span> créditos Premium)</span>
@@ -94,6 +99,8 @@
                 </div>
             </div>
 
+            <p id="avisoPronto" class="aviso-pronto" role="status" hidden>Pronto, você entrou! Seu sigilo está aqui, é só baixar.</p>
+
             <a id="btnDownloadPNG" data-mapa="baixar_png" download="sigilo_forja_da_meia_noite.png">
                 Baixar Sigilo (PNG em alta)
             </a>
@@ -101,6 +108,8 @@
             <a id="btnDownloadSVG" data-mapa="baixar_svg" download="sigilo_forja_da_meia_noite.svg">
                 Baixar Sigilo (SVG) <span class="premium-tag">Premium</span>
             </a>
+
+            <p id="dicaBaixar" class="dica" hidden>Baixar o PNG é grátis: só pedimos seu login.</p>
 
             <div id="passosDebug">
                 <p><strong>Letras usadas:</strong> <span id="debugLetras"></span></p>
@@ -114,7 +123,7 @@
             <div id="historicoLista" class="historico-lista"></div>
         </section>
 
-        <div class="conta-box">
+        <div id="contaBox" class="conta-box" hidden>
             <button id="btnApagarConta" class="btn-apagar-conta" type="button">Apagar minha conta</button>
         </div>
     </div>
@@ -134,6 +143,46 @@
         <button class="btn-modal-primario" id="btnIrParaPlanos" data-mapa="ver_planos">Ver Planos de Upgrade</button>
     </div>
 
+    <div id="loginModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitulo">
+        <button type="button" id="btnFecharLogin" class="close-button" aria-label="Fechar">&times;</button>
+        <h2 id="loginTitulo">Entrar</h2>
+        <p id="loginTexto"></p>
+
+        <div id="entrarGoogle" hidden>
+            <button type="button" id="btnGoogle" class="btn-google" data-mapa="google">
+                <img src="img/google.svg" alt="" width="20" height="20">
+                Entrar com Google
+            </button>
+            <p id="ajudaApp" class="aviso-spam" hidden>
+                <strong>Não abriu sozinho?</strong> O Google não funciona dentro do Instagram.
+                Toque em <strong>•••</strong> no canto da tela e em <strong>“Abrir no navegador”</strong>.
+                O login continua de lá.
+            </p>
+            <p class="ou"><span>ou receba um link por e-mail</span></p>
+        </div>
+
+        <form id="loginForm">
+            <div class="input-group" data-mapa="campo_email">
+                <label for="email">E-mail:</label>
+                <input type="email" id="email" name="email" autocomplete="email" required>
+            </div>
+            <div class="input-group" data-mapa="campo_whatsapp">
+                <label for="whatsapp">WhatsApp (opcional):</label>
+                <input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel" placeholder="(xx) xxxxx-xxxx">
+            </div>
+            <button type="submit" class="btn-modal-primario" id="btnLogin" data-mapa="botao_link">Receber link de acesso</button>
+            <p class="consentimento">
+                Ao entrar você concorda com os <a href="termos.html">Termos de uso</a>
+                e com a <a href="privacidade.html">Política de privacidade</a>.
+            </p>
+            <p id="formMensagem" role="status"></p>
+            <div id="avisoSpam" class="aviso-spam" hidden>
+                <strong>Não chegou em 1 minuto?</strong> Olhe também a caixa de <strong>spam</strong>
+                e procure por “Forja da Meia Noite”.
+            </div>
+        </form>
+    </div>
+
     <footer class="site-footer">
         © 2026 Forja da Meia Noite ·
         <a href="privacidade.html">Privacidade</a> ·
@@ -144,5 +193,6 @@
     <script src="forja-auth.js"></script>
     <script src="medir.js"></script>
     <script src="gerador.js"></script>
+    <script src="login.js"></script>
 </body>
 </html>
