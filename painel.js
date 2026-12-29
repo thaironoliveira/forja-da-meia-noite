@@ -34,6 +34,7 @@ function topoDoEixo(maior) {
 }
 
 let ultimosDias = [];
+let dados = null; // última resposta da função "painel"
 
 function desenharGrafico() {
     const caixa = $('grafico');
@@ -103,10 +104,15 @@ function desenharGrafico() {
 }
 
 function mostrarPainel(p) {
+    dados = p;
+    const umDiaSo = p.inicio === p.fim;
+    $('periodoTexto').textContent = umDiaSo
+        ? `Mostrando só o dia ${diaCurto(p.inicio)}.`
+        : `Mostrando de ${diaCurto(p.inicio)} a ${diaCurto(p.fim)}.`;
+    $('secaoDias').hidden = umDiaSo; // com um dia só, os números já estão no topo
     const soma = (campo) => p.dias.reduce((t, d) => t + Number(d[campo]), 0);
     ultimosDias = p.dias;
 
-    $('visitasHoje').textContent = numero(p.dias[p.dias.length - 1].visitas);
     ['visitas', 'contas', 'gratis', 'premium'].forEach((campo) => { $(campo).textContent = numero(soma(campo)); });
     $('vendas').replaceChildren(reais(soma('valor')), el('small', plural(soma('vendas'), 'compra', 'compras')));
 
@@ -140,17 +146,231 @@ function mostrarPainel(p) {
     $('mensagem').textContent = '';
     $('conteudo').hidden = false;
     desenharGrafico();
+    mostrarEtapas();
+    mostrarMapa();
 }
+
+/* ---------------- ETAPAS E MAPA DE CALOR ---------------- */
+
+const porcento = (parte, todo) => (todo ? Math.min(100, Math.round((parte / todo) * 100)) : 0);
+
+function linhaComBarra(nome, valor, largura, extra) {
+    const li = el('li');
+    const texto = el('div');
+    texto.className = 'linha-texto';
+    texto.append(el('span', nome), el('span', valor));
+    const trilho = el('div');
+    trilho.className = 'trilho';
+    const barra = el('i');
+    barra.style.width = `${largura}%`;
+    trilho.append(barra);
+    li.append(texto, trilho);
+    if (extra) li.append(extra);
+    return li;
+}
+
+// Sem medição no período, os números novos seriam zeros enganosos: melhor dizer isso.
+function semMedicao() {
+    return !dados.medindo_desde || dados.fim < dados.medindo_desde;
+}
+
+function avisoDaMedicao() {
+    if (!dados.medindo_desde) return 'Ainda não há nada medido. Os números aparecem depois das próximas visitas.';
+    const dia = diaCurto(dados.medindo_desde);
+    if (dados.fim < dados.medindo_desde) return `Esta medição começou em ${dia}. Não há dados deste período.`;
+    if (dados.inicio <= dados.medindo_desde) return `Esta medição começou em ${dia}, então o começo do período pode estar incompleto.`;
+    return '';
+}
+
+function mostrarEtapas() {
+    $('notaEtapas').textContent = [
+        'Cada etapa conta uma vez por dia em cada aparelho. Quem abre o link do e-mail em outro navegador conta como outro aparelho.',
+        avisoDaMedicao()
+    ].join(' ').trim();
+    const lista = semMedicao() ? [] : dados.etapas;
+    const visitas = dados.etapas[0].total;
+
+    // Maior perda até o sigilo: a partir daí (planos, pagamento) é normal ser uma parte pequena.
+    const ateForjar = lista.slice(0, lista.findIndex((e) => e.id === 'forjou') + 1);
+    let pior = null;
+    ateForjar.forEach((e, i) => {
+        const perda = i ? ateForjar[i - 1].total - e.total : 0;
+        if (perda > 0 && (!pior || perda > pior.perda)) pior = { id: e.id, perda };
+    });
+    $('etapas').replaceChildren(...lista.map((e) => {
+        let extra;
+        if (pior && pior.id === e.id) {
+            extra = el('p', `Maior desistência: ${plural(pior.perda, 'pessoa parou', 'pessoas pararam')} antes desta etapa.`);
+            extra.className = 'perda';
+        }
+        const pc = porcento(e.total, visitas);
+        return linhaComBarra(e.nome, `${numero(e.total)} (${pc}%)`, pc, extra);
+    }));
+}
+
+const LARGURA_TELA = { celular: 390, computador: 1100 };
+let mapaAtual = 0;
+
+async function mostrarMapa() {
+    const esteMapa = ++mapaAtual;
+    const { paginas, pontos } = dados.mapa;
+    if (!$('mapaPagina').options.length) {
+        Object.entries(paginas).forEach(([id, p]) => $('mapaPagina').append(new Option(p.nome, id)));
+    }
+    const nomePagina = $('mapaPagina').value;
+    const tela = $('mapaTela').value;
+    const pagina = paginas[nomePagina];
+    const daqui = pontos.filter((p) => p.pagina === nomePagina && p.tela === tela);
+    const toques = daqui.filter((p) => p.tipo === 'clique');
+    const vistos = Object.fromEntries(daqui.filter((p) => p.tipo === 'visto').map((p) => [p.zona, Number(p.total)]));
+    const abertas = vistos.pagina || 0;
+
+    $('mapaConteudo').hidden = semMedicao();
+    const resumo = `${plural(abertas, 'aparelho abriu', 'aparelhos abriram')} esta página e houve ${plural(toques.reduce((t, p) => t + Number(p.total), 0), 'toque', 'toques')}.`;
+    $('notaMapa').textContent = [semMedicao() ? '' : resumo, avisoDaMedicao()].join(' ').trim();
+    if (semMedicao()) return;
+
+    $('listaVistos').replaceChildren(...Object.entries(pagina.secoes).map(([id, nome]) => {
+        const pc = porcento(vistos[id] || 0, abertas);
+        return linhaComBarra(nome, `${numero(vistos[id] || 0)} (${pc}%)`, pc);
+    }));
+
+    const porZona = new Map();
+    toques.forEach((p) => porZona.set(p.zona, (porZona.get(p.zona) || 0) + Number(p.total)));
+    const ordem = [...porZona].sort((a, b) => b[1] - a[1]);
+    $('listaToques').replaceChildren(...(ordem.length ? ordem.map(([id, total]) => {
+        const item = pagina.itens[id];
+        const nome = item ? item.replace(/\*$/, '') : `${pagina.secoes[id] || id} (fora dos botões)`;
+        let extra;
+        if (item && item.endsWith('*')) {
+            extra = el('span', 'Não é um botão: a pessoa pode ter esperado que fosse.');
+            extra.className = 'alerta';
+        }
+        return linhaComBarra(nome, numero(total), porcento(total, ordem[0][1]), extra);
+    }) : [el('li', 'Nenhum toque neste período.')]));
+
+    try {
+        await montarCopia(pagina.arquivo, tela, porZona, () => esteMapa === mapaAtual);
+        if (esteMapa === mapaAtual) pintarCalor(toques, vistos, abertas);
+    } catch (error) {
+        console.error('Mapa:', error.message);
+    }
+}
+
+// Copia a página para dentro do painel, sem scripts: serve só de fundo para o mapa.
+async function montarCopia(arquivo, tela, porZona, aindaVale) {
+    const resposta = await fetch(arquivo);
+    if (!resposta.ok) throw new Error('Não foi possível abrir a página.');
+    const doc = new DOMParser().parseFromString(await resposta.text(), 'text/html');
+    doc.querySelectorAll('script').forEach((s) => s.remove());
+    if (!aindaVale()) return;
+
+    const largura = LARGURA_TELA[tela];
+    const frame = $('mapaFrame');
+    const palco = $('mapaPalco');
+    const escala = Math.min(1, $('mapaJanela').clientWidth / largura);
+    frame.style.width = `${largura}px`;
+    frame.style.height = '600px';
+    await new Promise((pronto) => {
+        frame.addEventListener('load', pronto, { once: true });
+        frame.srcdoc = `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
+    });
+    if (!aindaVale()) return;
+    // Partes que só aparecem em certos casos (Google, planetas) são mostradas se alguém tocou nelas.
+    porZona.forEach((total, zona) => {
+        const oculto = elementoDaZona(zona)?.closest('[hidden]');
+        if (oculto) oculto.hidden = false;
+    });
+    const altura = frame.contentDocument.documentElement.scrollHeight;
+    frame.style.height = `${altura}px`;
+    frame.style.transform = `scale(${escala})`;
+    palco.style.width = `${largura * escala}px`;
+    palco.style.height = `${altura * escala}px`;
+}
+
+function elementoDaZona(zona) {
+    return $('mapaFrame').contentDocument.querySelector(`[data-mapa="${zona}"], [data-secao="${zona}"]`);
+}
+
+// Cor do calor: roxo (pouco) até amarelo claro (muito), igual à legenda.
+const CORES_CALOR = [[91, 42, 134], [199, 62, 92], [245, 139, 46], [255, 243, 166]];
+function corDoCalor(v) {
+    const pos = v * (CORES_CALOR.length - 1);
+    const i = Math.min(CORES_CALOR.length - 2, Math.floor(pos));
+    return CORES_CALOR[i].map((c, k) => c + (CORES_CALOR[i + 1][k] - c) * (pos - i));
+}
+
+function pintarCalor(toques, vistos, abertas) {
+    const { colunas, linhas, paginas } = dados.mapa;
+    const palco = $('mapaPalco');
+    const canvas = $('mapaCalor');
+    const L = palco.clientWidth;
+    const A = palco.clientHeight;
+    const escala = L / $('mapaFrame').offsetWidth;
+    canvas.width = L;
+    canvas.height = A;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    const lugar = (zona) => {
+        const r = elementoDaZona(zona)?.getBoundingClientRect();
+        return r && r.width ? { x: r.left * escala, y: r.top * escala, l: r.width * escala, a: r.height * escala } : null;
+    };
+
+    // 1. Manchas em preto: a transparência acumulada é a temperatura.
+    const maior = Math.max(1, ...toques.map((p) => Number(p.total)));
+    const raio = Math.max(14, 26 * escala);
+    toques.forEach((p) => {
+        const r = lugar(p.zona);
+        if (!r) return;
+        const x = r.x + ((p.x + 0.5) / colunas) * r.l;
+        const y = r.y + ((p.y + 0.5) / linhas) * r.a;
+        const mancha = g.createRadialGradient(x, y, 0, x, y, raio);
+        mancha.addColorStop(0, `rgba(0,0,0,${0.25 + 0.75 * (p.total / maior)})`);
+        mancha.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = mancha;
+        g.fillRect(x - raio, y - raio, raio * 2, raio * 2);
+    });
+
+    // 2. Troca a transparência pela cor.
+    if (toques.length) {
+        const imagem = g.getImageData(0, 0, L, A);
+        const px = imagem.data;
+        for (let i = 0; i < px.length; i += 4) {
+            if (!px[i + 3]) continue;
+            const v = px[i + 3] / 255;
+            [px[i], px[i + 1], px[i + 2]] = corDoCalor(v);
+            px[i + 3] = Math.min(215, 90 + v * 150) * Math.min(1, v * 6);
+        }
+        g.putImageData(imagem, 0, 0);
+    }
+
+    // 3. Etiqueta de quantos viram cada parte.
+    const { secoes } = paginas[$('mapaPagina').value];
+    $('mapaPartes').replaceChildren(...Object.keys(secoes).map((id) => {
+        const r = lugar(id);
+        if (!r || !abertas) return '';
+        const etiqueta = el('div', `${porcento(vistos[id] || 0, abertas)}% viram`);
+        etiqueta.className = 'parte-vista';
+        etiqueta.style.top = `${r.y + 4}px`;
+        return etiqueta;
+    }));
+}
+
+/* ---------------- CARREGAR ---------------- */
 
 let pedidoAtual = 0;
 
 async function carregar() {
-    const dias = document.querySelector('input[name="dias"]:checked').value;
+    let periodo = document.querySelector('input[name="periodo"]:checked').value;
+    $('outroDia').hidden = periodo !== 'dia';
+    if (periodo === 'dia') {
+        periodo = $('outroDia').value;
+        if (!periodo) return; // espera a pessoa escolher a data
+    }
     const estePedido = ++pedidoAtual;
     $('mensagem').textContent = 'Carregando...';
     try {
-        const dados = await Forja.api(`painel?dias=${dias}`);
-        if (estePedido === pedidoAtual) mostrarPainel(dados);
+        const resposta = await Forja.api(`painel?periodo=${encodeURIComponent(periodo)}`);
+        if (estePedido === pedidoAtual) mostrarPainel(resposta);
     } catch (error) {
         if (estePedido !== pedidoAtual) return;
         $('conteudo').hidden = true;
@@ -158,6 +378,23 @@ async function carregar() {
     }
 }
 
-document.querySelectorAll('input[name="dias"]').forEach((r) => r.addEventListener('change', carregar));
-window.addEventListener('resize', desenharGrafico);
+// O calendário vai até 90 dias atrás, que é o que o servidor aceita.
+const diaBrasilia = (atras) => new Date(Date.now() - atras * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', { timeZone: FUSO });
+$('outroDia').max = diaBrasilia(0);
+$('outroDia').min = diaBrasilia(89);
+$('outroDia').value = diaBrasilia(2);
+
+document.querySelectorAll('input[name="periodo"]').forEach((r) => r.addEventListener('change', carregar));
+$('outroDia').addEventListener('change', carregar);
+$('mapaPagina').addEventListener('change', mostrarMapa);
+$('mapaTela').addEventListener('change', mostrarMapa);
+let esperaLargura;
+let larguraAnterior = window.innerWidth;
+window.addEventListener('resize', () => {
+    desenharGrafico();
+    if (window.innerWidth === larguraAnterior) return; // no celular, rolar muda só a altura
+    larguraAnterior = window.innerWidth;
+    clearTimeout(esperaLargura);
+    esperaLargura = setTimeout(() => { if (dados) mostrarMapa(); }, 200);
+});
 carregar();

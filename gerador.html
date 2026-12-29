@@ -6,24 +6,24 @@
     <title>Forja da Meia Noite - Gerador</title>
     <link rel="stylesheet" href="gerador.css"> 
 </head>
-<body>
+<body data-pagina="gerador">
     <div class="container">
         <h1>Forja da Meia Noite</h1>
         
-        <div id="statusUsuario" class="status-usuario">
+        <div id="statusUsuario" class="status-usuario" data-secao="conta">
             <div class="status-info">
                 Status: <span id="statusTexto">Usuário Gratuito</span>
                 <span id="creditosInfo">(<span id="creditosContador">0</span> créditos Premium)</span>
                 <div id="contaEmail" class="conta-email"></div>
             </div>
             <div class="status-acoes">
-                <a href="pagamento.html" id="linkComprar" class="btn-sair">Comprar créditos</a>
+                <a href="pagamento.html" id="linkComprar" class="btn-sair" data-mapa="comprar">Comprar créditos</a>
                 <a href="painel.html" id="linkPainel" class="btn-sair" hidden>Painel</a>
                 <button id="btnSair" class="btn-sair">Sair</button>
             </div>
         </div>
 
-        <p class="aviso">
+        <p class="aviso" data-secao="aviso">
             <strong>Atenção:</strong> Esta ferramenta <strong>não substitui</strong> os sagrados "Pontos Riscados" 
             firmados por entidades.
             <br><br>
@@ -34,28 +34,28 @@
 
         <div class="gerador-box">
             <label for="intencao">Digite sua intenção ou nome:</label>
-            <input type="text" id="intencao" placeholder="Ex: Maria Padilha me dê proteção">
+            <input type="text" id="intencao" data-secao="intencao" placeholder="Ex: Maria Padilha me dê proteção">
 
-            <fieldset class="estilos">
+            <fieldset class="estilos" data-secao="estilo">
                 <legend>Escolha o estilo</legend>
-                <label class="estilo">
+                <label class="estilo" data-mapa="estilo_tabela">
                     <input type="radio" id="optTabela" name="metodo" value="tabela" checked>
                     <span class="estilo-nome">Tabela Quadrada</span>
                     <span class="gratis-tag">Grátis</span>
                 </label>
-                <label class="estilo">
+                <label class="estilo" data-mapa="estilo_roda">
                     <input type="radio" name="metodo" value="roda">
                     <span class="estilo-nome">Roda Numérica</span>
                     <span class="premium-tag">Premium</span>
                 </label>
-                <label class="estilo">
+                <label class="estilo" data-mapa="estilo_selo">
                     <input type="radio" name="metodo" value="planetaria">
                     <span class="estilo-nome">Selo Planetário</span>
                     <span class="premium-tag">Premium</span>
                 </label>
             </fieldset>
 
-            <fieldset class="planetas" id="planetas" hidden>
+            <fieldset class="planetas" id="planetas" data-mapa="planetas" hidden>
                 <legend>Qual força rege a sua intenção?</legend>
                 <label class="planeta"><input type="radio" name="planeta" value="venus" checked><span class="planeta-simbolo">♀</span><span class="planeta-nome">Vênus</span><span class="planeta-forca">amor e atração</span></label>
                 <label class="planeta"><input type="radio" name="planeta" value="marte"><span class="planeta-simbolo">♂</span><span class="planeta-nome">Marte</span><span class="planeta-forca">proteção e corte</span></label>
@@ -63,7 +63,7 @@
                 <label class="planeta"><input type="radio" name="planeta" value="sol"><span class="planeta-simbolo">☉</span><span class="planeta-nome">Sol</span><span class="planeta-forca">sucesso e caminhos</span></label>
             </fieldset>
 
-            <fieldset class="cores">
+            <fieldset class="cores" data-secao="cor">
                 <legend>Cor do traço</legend>
                 <label class="cor"><input type="radio" name="cor" value="dourado" checked><span class="cor-amostra cor-dourado"></span>Dourado</label>
                 <label class="cor"><input type="radio" name="cor" value="prata"><span class="cor-amostra cor-prata"></span>Prata</label>
@@ -72,7 +72,7 @@
                 <label class="cor"><input type="radio" name="cor" value="preto"><span class="cor-amostra cor-preto"></span>Preto</label>
             </fieldset>
 
-            <fieldset class="fundos">
+            <fieldset class="fundos" data-secao="fundo">
                 <legend>Fundo da imagem</legend>
                 <label class="fundo"><input type="radio" name="fundo" value="transparente" checked>Transparente <small>(tatuagem, estampa)</small></label>
                 <label class="fundo"><input type="radio" name="fundo" value="escuro">Escuro <small>(papel de parede)</small></label>
@@ -80,25 +80,25 @@
             </fieldset>
             <p class="dica">Escolha a cor e o fundo antes de desbloquear: o sigilo Premium sai do jeito que estiver marcado.</p>
 
-            <button id="btnGerar">Forjar Sigilo</button>
+            <button id="btnGerar" data-mapa="forjar">Forjar Sigilo</button>
         </div>
 
-        <div class="resultado-box">
+        <div class="resultado-box" data-secao="resultado">
             <h3>Seu Sigilo:</h3>
 
             <div class="tela-moldura">
                 <canvas id="telaSigilo" class="metodo-tabela"></canvas>
                 <div id="cortinaPrevia" class="cortina-previa" hidden>
                     <p class="cortina-texto">Exemplo do estilo. O seu sigilo aparece ao desbloquear.</p>
-                    <button id="btnDesbloquear" class="btn-desbloquear">Desbloquear por 1 crédito</button>
+                    <button id="btnDesbloquear" data-mapa="desbloquear" class="btn-desbloquear">Desbloquear por 1 crédito</button>
                 </div>
             </div>
 
-            <a id="btnDownloadPNG" download="sigilo_forja_da_meia_noite.png">
+            <a id="btnDownloadPNG" data-mapa="baixar_png" download="sigilo_forja_da_meia_noite.png">
                 Baixar Sigilo (PNG em alta)
             </a>
 
-            <a id="btnDownloadSVG" download="sigilo_forja_da_meia_noite.svg">
+            <a id="btnDownloadSVG" data-mapa="baixar_svg" download="sigilo_forja_da_meia_noite.svg">
                 Baixar Sigilo (SVG) <span class="premium-tag">Premium</span>
             </a>
 
@@ -131,7 +131,7 @@
             O formato SVG tem qualidade perfeita e infinita, ideal para 
             tatuagens, quadros e designs profissionais.
         </p>
-        <button class="btn-modal-primario" id="btnIrParaPlanos">Ver Planos de Upgrade</button>
+        <button class="btn-modal-primario" id="btnIrParaPlanos" data-mapa="ver_planos">Ver Planos de Upgrade</button>
     </div>
 
     <footer class="site-footer">
@@ -142,6 +142,7 @@
 
     <script src="vendor/supabase-2.120.1.js"></script>
     <script src="forja-auth.js"></script>
+    <script src="medir.js"></script>
     <script src="gerador.js"></script>
 </body>
 </html>

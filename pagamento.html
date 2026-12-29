@@ -6,9 +6,9 @@
     <title>Forja da Meia Noite - Planos</title>
     <link rel="stylesheet" href="pagamento.css">
 </head>
-<body>
+<body data-pagina="planos">
     <div class="container-pagamento">
-        <a href="gerador.html" class="voltar-link">&larr; Voltar ao Gerador</a>
+        <a href="gerador.html" class="voltar-link" data-mapa="voltar">&larr; Voltar ao Gerador</a>
         
         <h1>Planos Premium</h1>
         <p class="subtitulo-pagamento">
@@ -18,7 +18,7 @@
         <p id="msgStatus" class="msg-sucesso" role="status"></p>
 
         <div class="planos-container">
-            <div class="plano-box">
+            <div class="plano-box" data-secao="plano_1">
                 <h2>Iniciado</h2>
                 <div class="preco">R$ 7,00<span>Pagamento único</span></div>
                 <ul class="beneficios-lista">
@@ -26,10 +26,10 @@
                     <li>✅ Use na Roda Numérica</li>
                     <li>✅ Download em SVG (Vetor)</li>
                 </ul>
-                <button class="btn-pagar" data-plano-id="plano_1">Comprar 1 Crédito</button>
+                <button class="btn-pagar" data-plano-id="plano_1" data-mapa="comprar_1">Comprar 1 Crédito</button>
             </div>
 
-            <div class="plano-box plano-destaque">
+            <div class="plano-box plano-destaque" data-secao="plano_2">
                 <h2>Aprendiz</h2>
                 <div class="preco">R$ 14,00<span>Pagamento único</span></div>
                 <ul class="beneficios-lista">
@@ -37,10 +37,10 @@
                     <li>✅ Use na Roda Numérica</li>
                     <li>✅ Download em SVG (Vetor)</li>
                 </ul>
-                <button class="btn-pagar" data-plano-id="plano_2">Comprar 3 Créditos</button>
+                <button class="btn-pagar" data-plano-id="plano_2" data-mapa="comprar_2">Comprar 3 Créditos</button>
             </div>
 
-            <div class="plano-box">
+            <div class="plano-box" data-secao="plano_3">
                 <h2>Mestre Forjador</h2>
                 <div class="preco">R$ 57,00<span>Pagamento único</span></div>
                 <ul class="beneficios-lista">
@@ -49,7 +49,7 @@
                     <li>✅ Use na Roda Numérica</li>
                     <li>✅ Download em SVG (Vetor)</li>
                 </ul>
-                <button class="btn-pagar" data-plano-id="plano_3">Tornar-se Mestre</button>
+                <button class="btn-pagar" data-plano-id="plano_3" data-mapa="comprar_3">Tornar-se Mestre</button>
             </div>
         </div>
             
@@ -63,6 +63,7 @@
 
     <script src="vendor/supabase-2.120.1.js"></script>
     <script src="forja-auth.js"></script>
+    <script src="medir.js"></script>
     <script src="pagamento.js"></script>
 </body>
 </html>

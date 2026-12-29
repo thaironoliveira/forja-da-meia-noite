@@ -17,6 +17,7 @@ function mostrar(texto, erro) {
 // Quem já está logado vai direto para o gerador.
 Forja.sessao().then((s) => {
     if (s) window.location.href = 'gerador.html';
+    else window.Medir?.ligar();
 }).catch(() => {});
 
 const parametros = new URLSearchParams(window.location.search);
@@ -37,6 +38,8 @@ Forja.googleDisponivel().then((sim) => {
 
 btnGoogle.addEventListener('click', async () => {
     btnGoogle.disabled = true;
+    window.Medir?.etapa('comecou_entrar');
+    window.Medir?.etapa('pediu_entrar');
     try {
         await Forja.entrarComGoogle();
     } catch (error) {
@@ -56,6 +59,10 @@ function esperarReenvio(segundos) {
     setTimeout(() => esperarReenvio(segundos - 1), 1000);
 }
 
+loginForm.addEventListener('focusin', (event) => {
+    if (event.target.matches('input')) window.Medir?.etapa('comecou_entrar');
+});
+
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const nome = document.getElementById('nome').value.trim();
@@ -73,6 +80,7 @@ loginForm.addEventListener('submit', async (event) => {
 
     try {
         await Forja.enviarLink(email, nome, whatsapp);
+        window.Medir?.etapa('pediu_entrar');
         mostrar(`Pronto! Enviamos o link para ${email}.`);
         avisoSpam.hidden = false;
         esperarReenvio(ESPERA_REENVIO_S);

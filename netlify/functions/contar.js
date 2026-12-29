@@ -1,8 +1,10 @@
 // Conta acessos de forma anônima: soma 1 no total do dia e não guarda mais nada
-// (nem IP, nem aparelho, nem conta). Só o endereço oficial do site conta.
+// (nem IP, nem aparelho, nem conta).
+// O evento "mapa" traz um lote do mapa de calor: partes vistas e posição dos toques. Só o endereço oficial do site conta.
 
 const { json, erro, lerCorpo } = require('../lib/http');
 const { supabaseAdmin } = require('../lib/supabase');
+const { lerLote } = require('../lib/mapa');
 
 const EVENTOS = ['visita', 'sigilo_gratis'];
 const ROBOS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse/i;
@@ -17,13 +19,16 @@ exports.handler = async function (event) {
     if (event.httpMethod !== 'POST') return erro(405, 'Método não permitido.');
 
     const corpo = lerCorpo(event);
-    if (!corpo || !EVENTOS.includes(corpo.evento)) return erro(400, 'Pedido inválido.');
+    const lote = corpo && corpo.evento === 'mapa' ? lerLote(corpo) : null;
+    if (!corpo || (!lote && !EVENTOS.includes(corpo.evento))) return erro(400, 'Pedido inválido.');
 
     const agente = event.headers['user-agent'] || '';
     if (!agente || ROBOS.test(agente) || !ehSiteOficial(event)) return json(200, {});
 
     try {
-        const { error } = await supabaseAdmin().rpc('contar_acesso', { p_evento: corpo.evento });
+        const { error } = lote
+            ? await supabaseAdmin().rpc('registrar_mapa', lote)
+            : await supabaseAdmin().rpc('contar_acesso', { p_evento: corpo.evento });
         if (error) throw error;
         return json(200, {});
     } catch (e) {

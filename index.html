@@ -8,14 +8,14 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="inicio.css">
 </head>
-<body class="pagina-inicio">
-    <header class="hero">
+<body class="pagina-inicio" data-pagina="inicio">
+    <header class="hero" data-secao="topo">
         <h1>Forja da Meia Noite</h1>
         <p class="hero-frase">Transforme sua intenção em um sigilo único, feito só para você.</p>
-        <a href="#entrar" class="btn-hero">Forjar meu primeiro sigilo, grátis</a>
+        <a href="#entrar" class="btn-hero" data-mapa="botao_topo">Forjar meu primeiro sigilo, grátis</a>
     </header>
 
-    <section class="bloco">
+    <section class="bloco" data-secao="como_funciona">
         <h2>Como funciona</h2>
         <ol class="passos">
             <li><strong>Escreva</strong> sua intenção ou um nome, como “Maria Padilha me dê proteção”.</li>
@@ -28,18 +28,18 @@
         </p>
     </section>
 
-    <section class="bloco">
+    <section class="bloco" data-secao="estilos">
         <h2>Três estilos</h2>
         <div class="exemplos">
-            <figure>
+            <figure data-mapa="exemplo_tabela">
                 <img src="img/exemplos/tabela.svg" alt="Exemplo de sigilo na Tabela Quadrada" width="150" height="150">
                 <figcaption>Tabela Quadrada <span class="tag-gratis">Grátis</span></figcaption>
             </figure>
-            <figure>
+            <figure data-mapa="exemplo_roda">
                 <img src="img/exemplos/roda.svg" alt="Exemplo de sigilo na Roda Numérica" width="150" height="150">
                 <figcaption>Roda Numérica <span class="tag-premium">Premium</span></figcaption>
             </figure>
-            <figure>
+            <figure data-mapa="exemplo_selo">
                 <img src="img/exemplos/planetario.svg" alt="Exemplo de Selo Planetário de Júpiter" width="150" height="150">
                 <figcaption>Selo Planetário <span class="tag-premium">Premium</span></figcaption>
             </figure>
@@ -51,24 +51,24 @@
         </p>
     </section>
 
-    <section class="bloco">
+    <section class="bloco" data-secao="planos">
         <h2>Planos</h2>
         <div class="planos-inicio">
-            <div class="plano-inicio"><span class="plano-preco">R$ 7</span><span>1 sigilo Premium</span></div>
-            <div class="plano-inicio"><span class="plano-preco">R$ 14</span><span>3 sigilos Premium</span></div>
-            <div class="plano-inicio destaque"><span class="plano-preco">R$ 57</span><span>Sigilos ilimitados</span></div>
+            <div class="plano-inicio" data-mapa="plano_7"><span class="plano-preco">R$ 7</span><span>1 sigilo Premium</span></div>
+            <div class="plano-inicio" data-mapa="plano_14"><span class="plano-preco">R$ 14</span><span>3 sigilos Premium</span></div>
+            <div class="plano-inicio destaque" data-mapa="plano_57"><span class="plano-preco">R$ 57</span><span>Sigilos ilimitados</span></div>
         </div>
         <p class="nota">Pagamento único pelo Mercado Pago (Pix ou cartão). Sem assinatura e sem cobrança mensal.</p>
     </section>
 
-    <div class="login-container" id="entrar">
+    <div class="login-container" id="entrar" data-secao="entrar">
         <h2 class="titulo-entrar">Entrar</h2>
         <p class="subtitulo">
             Digite seu e-mail e enviaremos um link para você entrar. Sem senha.
         </p>
 
         <div id="entrarGoogle" class="entrar-google" hidden>
-            <button type="button" id="btnGoogle" class="btn-google">
+            <button type="button" id="btnGoogle" class="btn-google" data-mapa="google">
                 <img src="img/google.svg" alt="" width="20" height="20">
                 Entrar com Google
             </button>
@@ -76,22 +76,22 @@
         </div>
 
         <form id="loginForm">
-            <div class="input-group">
+            <div class="input-group" data-mapa="campo_nome">
                 <label for="nome">Nome (só no primeiro acesso):</label>
                 <input type="text" id="nome" name="nome" autocomplete="name">
             </div>
 
-            <div class="input-group">
+            <div class="input-group" data-mapa="campo_email">
                 <label for="email">E-mail (obrigatório):</label>
                 <input type="email" id="email" name="email" autocomplete="email" required>
             </div>
 
-            <div class="input-group">
+            <div class="input-group" data-mapa="campo_whatsapp">
                 <label for="whatsapp">WhatsApp (opcional):</label>
                 <input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel" placeholder="(xx) xxxxx-xxxx">
             </div>
 
-            <button type="submit" class="btn-login" id="btnLogin">
+            <button type="submit" class="btn-login" id="btnLogin" data-mapa="botao_link">
                 Receber link de acesso
             </button>
 
@@ -117,6 +117,7 @@
 
     <script src="vendor/supabase-2.120.1.js"></script>
     <script src="forja-auth.js"></script>
+    <script src="medir.js"></script>
     <script src="login.js"></script>
 </body>
 </html>

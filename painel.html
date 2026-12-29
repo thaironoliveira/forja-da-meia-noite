@@ -15,17 +15,21 @@
 
         <fieldset class="periodo">
             <legend>Período</legend>
-            <label><input type="radio" name="dias" value="7"><span>7 dias</span></label>
-            <label><input type="radio" name="dias" value="30" checked><span>30 dias</span></label>
-            <label><input type="radio" name="dias" value="90"><span>90 dias</span></label>
+            <label><input type="radio" name="periodo" value="hoje"><span>Hoje</span></label>
+            <label><input type="radio" name="periodo" value="ontem"><span>Ontem</span></label>
+            <label><input type="radio" name="periodo" value="7"><span>7 dias</span></label>
+            <label><input type="radio" name="periodo" value="30" checked><span>30 dias</span></label>
+            <label><input type="radio" name="periodo" value="90"><span>90 dias</span></label>
+            <label><input type="radio" name="periodo" value="dia"><span>Outro dia</span></label>
+            <input type="date" id="outroDia" aria-label="Escolha o dia" hidden>
         </fieldset>
 
+        <p id="periodoTexto" class="nota"></p>
         <p id="mensagem" class="mensagem" role="status">Carregando...</p>
 
         <div id="conteudo" hidden>
             <dl class="numeros">
-                <div><dt>Visitas hoje</dt><dd id="visitasHoje"></dd></div>
-                <div><dt>Visitas no período</dt><dd id="visitas"></dd></div>
+                <div><dt>Visitas</dt><dd id="visitas"></dd></div>
                 <div><dt>Contas novas</dt><dd id="contas"></dd></div>
                 <div><dt>Sigilos grátis</dt><dd id="gratis"></dd></div>
                 <div><dt>Sigilos Premium</dt><dd id="premium"></dd></div>
@@ -33,6 +37,38 @@
             </dl>
 
             <section>
+                <h2>Até onde as pessoas foram</h2>
+                <p id="notaEtapas" class="nota"></p>
+                <ol id="etapas" class="etapas"></ol>
+            </section>
+
+            <section>
+                <h2>Mapa de calor</h2>
+                <p id="notaMapa" class="nota"></p>
+                <div class="filtros">
+                    <label>Página <select id="mapaPagina"></select></label>
+                    <label>Tela <select id="mapaTela">
+                        <option value="celular">Celular</option>
+                        <option value="computador">Computador</option>
+                    </select></label>
+                </div>
+                <div id="mapaConteudo">
+                    <div class="legenda"><span>Menos toques</span><i></i><span>Mais toques</span></div>
+                    <div id="mapaJanela" class="mapa-janela" tabindex="0" role="region" aria-label="Página com os toques marcados">
+                        <div id="mapaPalco" class="mapa-palco">
+                            <iframe id="mapaFrame" title="Cópia da página, sem funcionar" sandbox="allow-same-origin" tabindex="-1"></iframe>
+                            <canvas id="mapaCalor"></canvas>
+                            <div id="mapaPartes"></div>
+                        </div>
+                    </div>
+                    <h3>Quem viu cada parte</h3>
+                    <ol id="listaVistos" class="etapas"></ol>
+                    <h3>Onde mais tocaram</h3>
+                    <ol id="listaToques" class="etapas"></ol>
+                </div>
+            </section>
+
+            <section id="secaoDias">
                 <h2>Visitas por dia</h2>
                 <p id="notaVisitas" class="nota"></p>
                 <div id="grafico" class="grafico">
