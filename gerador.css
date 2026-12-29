@@ -522,3 +522,61 @@ canvas.tela-clara, .historico-item img.tela-clara { background-color: #F7F3EA; }
 a.btn-sair { text-decoration: none; white-space: nowrap; }
 a.btn-sair[hidden] { display: none; }
 .conta-email { font-size: 0.85em; color: #888; overflow-wrap: anywhere; }
+
+/* ---------- Visitante sem login e janela de entrar ---------- */
+[hidden] { display: none !important; }
+.visitante { text-align: center; color: #CCC; margin: 0 0 15px; line-height: 1.6; }
+.btn-link { background: none; border: 0; padding: 6px; color: #D4AF37; font: inherit; text-decoration: underline; cursor: pointer; }
+.aviso-pronto { color: #8FD99B; margin: 15px 0 0; }
+#dicaBaixar { margin: 10px 0 0; }
+#loginModal {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    width: 92%;
+    max-width: 420px;
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 22px;
+    background-color: #1E1E1E;
+    border: 2px solid #D4AF37;
+    border-radius: 10px;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
+    z-index: 101;
+}
+#loginModal h2 { color: #D4AF37; text-align: center; margin: 0 25px 8px; }
+#loginTexto { text-align: center; line-height: 1.5; margin: 0 0 16px; }
+#loginModal .input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+#loginModal .input-group input {
+    padding: 12px;
+    border: 1px solid #555;
+    background-color: #333;
+    color: #FFF;
+    border-radius: 5px;
+    font-size: 16px; /* abaixo disso o iPhone dá zoom sozinho */
+}
+.btn-google {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    background: #FFF;
+    color: #1F1F1F;
+    font-size: 1.05em;
+    font-weight: bold;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+.btn-google:hover { background: #EEE; }
+.ou { display: flex; align-items: center; gap: 10px; color: #999; font-size: 0.85em; margin: 16px 0; }
+.ou::before, .ou::after { content: ""; flex: 1; border-top: 1px solid #444; }
+.aviso-spam { border: 1px solid #D4AF37; border-radius: 6px; padding: 12px; font-size: 0.9em; line-height: 1.5; }
+.consentimento { font-size: 0.8em; color: #999; text-align: center; margin: 12px 0 0; }
+.consentimento a { color: #D4AF37; }
+#formMensagem { text-align: center; font-size: 0.9em; }

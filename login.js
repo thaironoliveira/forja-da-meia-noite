@@ -1,4 +1,7 @@
-// Página de login: manda o link mágico para o e-mail.
+// Formulário de entrar, usado na página inicial e na janela de login do gerador.
+// Manda o link mágico para o e-mail ou abre o Google.
+
+(() => {
 
 const loginForm = document.getElementById('loginForm');
 const btnLogin = document.getElementById('btnLogin');
@@ -7,6 +10,7 @@ const formMensagem = document.getElementById('formMensagem');
 const btnGoogle = document.getElementById('btnGoogle');
 const entrarGoogle = document.getElementById('entrarGoogle');
 const avisoSpam = document.getElementById('avisoSpam');
+const ajudaApp = document.getElementById('ajudaApp');
 const ESPERA_REENVIO_S = 60; // o Supabase só aceita um novo envio por minuto
 
 function mostrar(texto, erro) {
@@ -14,11 +18,13 @@ function mostrar(texto, erro) {
     formMensagem.textContent = texto;
 }
 
-// Quem já está logado vai direto para o gerador.
-Forja.sessao().then((s) => {
-    if (s) window.location.href = 'gerador.html';
-    else window.Medir?.ligar();
-}).catch(() => {});
+// Na página inicial, quem já está logado vai direto para o gerador.
+if (document.body.dataset.pagina === 'inicio') {
+    Forja.sessao().then((s) => {
+        if (s) window.location.href = 'gerador.html';
+        else window.Medir?.ligar();
+    }).catch(() => {});
+}
 
 const parametros = new URLSearchParams(window.location.search);
 if (Forja.linkVencido || parametros.get('link') === 'vencido') {
@@ -37,9 +43,14 @@ Forja.googleDisponivel().then((sim) => {
 }).catch(() => {});
 
 btnGoogle.addEventListener('click', async () => {
-    btnGoogle.disabled = true;
     window.Medir?.etapa('comecou_entrar');
     window.Medir?.etapa('pediu_entrar');
+    if (Forja.navegadorDeApp()) {
+        ajudaApp.hidden = false; // fica na tela caso o app não deixe abrir sozinho
+        Forja.abrirForaDoApp();
+        return;
+    }
+    btnGoogle.disabled = true;
     try {
         await Forja.entrarComGoogle();
     } catch (error) {
@@ -65,7 +76,7 @@ loginForm.addEventListener('focusin', (event) => {
 
 loginForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const nome = document.getElementById('nome').value.trim();
+    const nome = document.getElementById('nome')?.value.trim();
     const email = document.getElementById('email').value.trim();
     const whatsapp = document.getElementById('whatsapp').value.trim();
 
@@ -90,3 +101,4 @@ loginForm.addEventListener('submit', async (event) => {
         btnLogin.textContent = 'Receber link de acesso';
     }
 });
+})();

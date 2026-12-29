@@ -65,7 +65,6 @@ window.Medir = (() => {
 
     function visto(nome) {
         fila.vistos.push(nome);
-        if (pagina === 'inicio' && nome === 'entrar') fila.etapas.push('viu_entrar');
         agendar();
     }
 
@@ -106,8 +105,8 @@ window.Medir = (() => {
         document.querySelectorAll('[data-secao]').forEach((s) => obs.observe(s));
     }
 
-    // Começa a medir. O gerador e os planos chamam depois de confirmar o login,
-    // para não contar quem só passa por eles e volta para o início.
+    // Começa a medir. O gerador chama depois de conferir o login (para não contar
+    // o dono), e os planos só com login, porque sem ele a pessoa volta para o início.
     function ligar() {
         if (ligado || !pagina) return;
         ligado = true;

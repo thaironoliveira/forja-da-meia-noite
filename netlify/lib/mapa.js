@@ -4,11 +4,13 @@
 const ETAPAS = [
     ['visita', 'Abriu o site'],
     ['ficou_10s', 'Ficou mais de 10 segundos'],
-    ['viu_entrar', 'Chegou até a parte de entrar'],
-    ['comecou_entrar', 'Começou a preencher o login'],
-    ['pediu_entrar', 'Pediu o link ou usou o Google'],
-    ['entrou', 'Entrou no gerador'],
+    ['abriu_gerador', 'Abriu o gerador'],
     ['forjou', 'Forjou um sigilo'],
+    ['quis_baixar', 'Tocou em baixar sem ter entrado'],
+    ['comecou_entrar', 'Começou o login'],
+    ['pediu_entrar', 'Pediu o link ou usou o Google'],
+    ['entrou', 'Entrou na conta'],
+    ['baixou', 'Baixou o PNG'],
     ['viu_planos', 'Abriu a página de planos'],
     ['foi_pagar', 'Foi para o Mercado Pago']
 ];
@@ -32,10 +34,11 @@ const PAGINAS = {
         nome: 'Gerador', arquivo: 'gerador.html',
         secoes: { conta: 'Status e créditos', aviso: 'Aviso', intencao: 'Campo da intenção', estilo: 'Escolha do estilo', cor: 'Cor do traço', fundo: 'Fundo da imagem', resultado: 'Seu sigilo' },
         itens: {
-            comprar: 'Botão "Comprar créditos"', estilo_tabela: 'Estilo Tabela Quadrada', estilo_roda: 'Estilo Roda Numérica',
+            ja_tenho_conta: 'Botão "Já tenho conta"', comprar: 'Botão "Comprar créditos"', estilo_tabela: 'Estilo Tabela Quadrada', estilo_roda: 'Estilo Roda Numérica',
             estilo_selo: 'Estilo Selo Planetário', planetas: 'Escolha do planeta', forjar: 'Botão "Forjar Sigilo"',
             desbloquear: 'Botão de desbloquear', baixar_png: 'Botão "Baixar PNG"', baixar_svg: 'Botão "Baixar SVG"',
-            ver_planos: 'Botão "Ver Planos de Upgrade"'
+            ver_planos: 'Botão "Ver Planos de Upgrade"', google: 'Login: "Entrar com Google"', campo_email: 'Login: campo do e-mail',
+            campo_whatsapp: 'Login: campo do WhatsApp', botao_link: 'Login: "Receber link de acesso"'
         }
     },
     planos: {
@@ -48,7 +51,8 @@ const PAGINAS = {
 const COLUNAS = 12;
 const LINHAS = 20;
 const MAX_CLIQUES = 60;
-const NOMES_ETAPAS = ETAPAS.map(([id]) => id).filter((id) => id !== 'visita'); // a visita tem contagem própria
+const NOMES_ETAPAS = ETAPAS.map(([id]) => id).filter((id) => id !== 'visita') // a visita tem contagem própria
+    .concat('viu_entrar'); // etapa antiga: páginas abertas antes da mudança ainda mandam
 
 const tem = (objeto, chave) => typeof chave === 'string' && Object.hasOwn(objeto, chave);
 const inteiro = (v, limite) => Number.isInteger(v) && v >= 0 && v < limite;
