@@ -18,6 +18,14 @@ function mostrar(texto, erro) {
     formMensagem.textContent = texto;
 }
 
+// Fora do Brasil a frase "crie sem cadastro" não vale.
+const notaCadastro = document.getElementById('notaCadastro');
+if (notaCadastro) {
+    Forja.loginAntesDeCriar().then((sim) => {
+        if (sim) notaCadastro.textContent = 'É grátis. Entre com o Google ou e-mail para criar.';
+    });
+}
+
 // Na página inicial, quem já está logado vai direto para o gerador.
 if (document.body.dataset.pagina === 'inicio') {
     Forja.sessao().then((s) => {

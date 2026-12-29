@@ -50,6 +50,7 @@ exports.handler = async function (event) {
             fim,
             dias: numeros.data.dias.filter((d) => d.dia >= inicio && d.dia <= fim),
             medindo_desde: mapa.data.medindo_desde,
+            visitas_de_fora: Number(mapa.data.etapas.visita_de_fora) || 0,
             etapas: ETAPAS.map(([id, nome]) => ({ id, nome, total: Number(mapa.data.etapas[id]) || 0 })),
             mapa: { paginas: PAGINAS, colunas: COLUNAS, linhas: LINHAS, pontos: mapa.data.mapa }
         });

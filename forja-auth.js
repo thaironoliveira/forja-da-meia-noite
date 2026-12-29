@@ -36,6 +36,16 @@ const Forja = (() => {
         return clientePromise;
     }
 
+    // Fora do Brasil o login vem antes do sigilo grátis. Quem decide é o servidor, pelo país.
+    // Se não der para saber, vale a regra do Brasil: criar sem login.
+    async function loginAntesDeCriar() {
+        try {
+            return (await configuracao()).loginAntesDeCriar === true;
+        } catch (e) {
+            return false;
+        }
+    }
+
     async function sessao() {
         const sb = await cliente();
         const { data, error } = await sb.auth.getSession();
@@ -178,5 +188,5 @@ const Forja = (() => {
 
     contar('visita');
 
-    return { volta, navegadorDeApp, abrirForaDoApp, contar, marcarDono, cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, falhaLogin, sair, api };
+    return { volta, navegadorDeApp, abrirForaDoApp, loginAntesDeCriar, contar, marcarDono, cliente, sessao, enviarLink, googleDisponivel, entrarComGoogle, linkVencido, falhaLogin, sair, api };
 })();

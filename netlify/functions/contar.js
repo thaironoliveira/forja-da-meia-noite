@@ -5,6 +5,7 @@
 const { json, erro, lerCorpo } = require('../lib/http');
 const { supabaseAdmin } = require('../lib/supabase');
 const { lerLote } = require('../lib/mapa');
+const { ehDeFora } = require('../lib/pais');
 
 const EVENTOS = ['visita', 'sigilo_gratis'];
 const ROBOS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse/i;
@@ -25,10 +26,15 @@ exports.handler = async function (event) {
     const agente = event.headers['user-agent'] || '';
     if (!agente || ROBOS.test(agente) || !ehSiteOficial(event)) return json(200, {});
 
+    // Robôs que se passam por celular (revisão de anúncios, verificadores) acessam de fora
+    // do Brasil. Ficam em uma contagem à parte.
+    const deFora = ehDeFora(event);
+    if (deFora && corpo.evento !== 'visita') return json(200, {});
+
     try {
         const { error } = lote
             ? await supabaseAdmin().rpc('registrar_mapa', lote)
-            : await supabaseAdmin().rpc('contar_acesso', { p_evento: corpo.evento });
+            : await supabaseAdmin().rpc('contar_acesso', { p_evento: deFora ? 'visita_de_fora' : corpo.evento });
         if (error) throw error;
         return json(200, {});
     } catch (e) {

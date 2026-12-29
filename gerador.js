@@ -59,6 +59,7 @@ let perfilCarregado = false;
 let ocupado = false;
 // Sem login a pessoa só cria e vê o sigilo grátis
 let logado = false;
+let loginAntes = false; // fora do Brasil, o login vem antes até do sigilo grátis
 let sessaoResolvida;
 const sessaoPronta = new Promise((resolve) => { sessaoResolvida = resolve; });
 
@@ -209,6 +210,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
     logado = Boolean(s);
+    loginAntes = !logado && await Forja.loginAntesDeCriar();
+    if (loginAntes) $('visitanteTexto').textContent = 'Entre com o Google ou e-mail para criar seu sigilo grátis.';
     $('visitanteBox').hidden = logado;
     $('statusUsuario').hidden = !logado;
     $('contaBox').hidden = !logado;
@@ -232,9 +235,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 /* ---------------- VISITANTE SEM LOGIN ---------------- */
 
-// Quem ainda não entrou cria e vê o sigilo grátis. O login é pedido para baixar e para o Premium.
+// No Brasil, quem ainda não entrou cria e vê o sigilo grátis, e o login é pedido para baixar
+// e para o Premium. Fora do Brasil, o login é pedido antes de criar.
 const TEXTOS_LOGIN = {
     baixar: ['Seu sigilo está pronto!', 'Entre para baixar. É grátis e o seu sigilo fica guardado enquanto isso.'],
+    criar: ['Entre para criar', 'Seu sigilo é grátis. Entre e ele aparece aqui, pronto para baixar.'],
     premium: ['Estilo Premium', 'Entre para ver um exemplo deste estilo e desbloquear o seu.'],
     voltar: ['Entrar', 'Entre com o mesmo e-mail de antes para ver seus créditos e sigilos.']
 };
@@ -284,7 +289,7 @@ async function restaurarSigilo() {
         inputIntencao.value = pendente.texto;
         ['metodo', 'planeta', 'cor', 'fundo'].forEach((nome) => marcar(nome, pendente[nome]));
         planetasBox.hidden = valorMarcado('metodo') !== 'planetaria';
-        if (logado || pendente.metodo === 'tabela') await umaPorVez(() => forjar(true));
+        if (logado || (pendente.metodo === 'tabela' && !loginAntes)) await umaPorVez(() => forjar(true));
     } else if (partes && Object.hasOwn(CORES, partes[1]) && FUNDOS.includes(partes[2])) {
         const [, cor, fundo, numeros] = partes;
         marcar('cor', cor);
@@ -600,10 +605,15 @@ async function forjar(restaurando = false) {
         alert('Com essa cor e esse fundo o sigilo quase não aparece. Troque um dos dois.');
         return;
     }
+    await sessaoPronta;
     mostrarDownloads(false);
     mostrarCortina(false);
     pedidoAtual = pedido;
     resultadoAtual = null;
+    if (loginAntes || (!logado && pedido.metodo !== 'tabela')) {
+        abrirLogin(pedido.metodo === 'tabela' ? 'criar' : 'premium');
+        return;
+    }
 
     if (pedido.metodo === 'tabela') {
         resultadoAtual = { tipo: 'tabela', numeros };
@@ -615,11 +625,6 @@ async function forjar(restaurando = false) {
         return;
     }
 
-    await sessaoPronta;
-    if (!logado) {
-        abrirLogin('premium');
-        return;
-    }
     btnGerar.disabled = true;
     btnGerar.textContent = 'Forjando...';
     try {
