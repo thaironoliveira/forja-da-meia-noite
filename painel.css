@@ -21,10 +21,14 @@ h2 { font-size: 1.3em; margin: 36px 0 6px; }
 .mensagem { margin: 24px 0; }
 .mensagem:empty { display: none; }
 
-.periodo { border: 0; padding: 0; margin: 24px 0 16px; display: flex; gap: 8px; }
+.periodo { border: 0; padding: 0; margin: 24px 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
 .periodo legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .periodo label { cursor: pointer; }
-.periodo input { position: absolute; opacity: 0; }
+.periodo input[type="radio"] { position: absolute; opacity: 0; }
+.periodo input[type="date"], .filtros select {
+    background: #1E1E1E; color: #E0E0E0; border: 1px solid #555; border-radius: 5px;
+    padding: 8px 10px; font: inherit; font-size: 16px; color-scheme: dark;
+}
 .periodo span {
     display: block;
     padding: 10px 14px;
@@ -74,6 +78,31 @@ th:first-child, td:first-child { text-align: left; }
 .contas strong { display: block; overflow-wrap: anywhere; font-weight: normal; }
 .contas span { color: #A8A8A8; font-size: 0.85em; }
 
+/* Etapas, partes vistas e toques: nome e números em cima, barra embaixo */
+.etapas { list-style: none; padding: 0; margin: 14px 0; }
+.etapas li { padding: 8px 0; font-size: 0.92em; }
+.etapas .linha-texto { display: flex; justify-content: space-between; gap: 12px; }
+.etapas .linha-texto span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.etapas .trilho { height: 8px; margin-top: 6px; background: #1E1E1E; border-radius: 4px; overflow: hidden; }
+.etapas .trilho i { display: block; height: 100%; background: #D4AF37; border-radius: 4px; }
+.etapas .perda { color: #F0A58F; font-size: 0.9em; margin: 6px 0 0; }
+.etapas .alerta { color: #A8A8A8; font-size: 0.88em; }
+h3 { color: #E0E0E0; font-size: 1em; margin: 24px 0 0; }
+
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; margin: 14px 0; font-size: 0.9em; }
+.legenda { display: flex; align-items: center; gap: 10px; color: #A8A8A8; font-size: 0.8em; margin-bottom: 8px; }
+.legenda i { width: 120px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #5B2A86, #C73E5C, #F58B2E, #FFF3A6); }
+.mapa-janela { max-height: 560px; overflow: auto; border: 1px solid #33313a; border-radius: 8px; background: #121212; }
+.mapa-palco { position: relative; margin: 0 auto; overflow: hidden; }
+.mapa-palco iframe { border: 0; display: block; transform-origin: 0 0; pointer-events: none; }
+.mapa-palco canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.parte-vista {
+    position: absolute; right: 0; padding: 3px 7px; border-radius: 5px 0 0 5px;
+    background: #2b2933; color: #FFF; font-size: 11px; pointer-events: none;
+}
+
 @media (max-width: 520px) {
     .numeros { grid-template-columns: repeat(2, 1fr); }
 }
+
+#periodoTexto { margin-bottom: 14px; }

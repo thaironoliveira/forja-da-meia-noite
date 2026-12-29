@@ -18,7 +18,12 @@ window.addEventListener('pageshow', () => {
 });
 
 Forja.sessao().then((s) => {
-    if (!s) window.location.href = 'index.html';
+    if (!s) {
+        window.location.href = 'index.html';
+        return;
+    }
+    window.Medir?.ligar();
+    window.Medir?.etapa('viu_planos');
 }).catch(() => {
     msgStatus.style.color = '#FF5555';
     msgStatus.textContent = 'Serviço indisponível no momento.';
@@ -44,6 +49,7 @@ btnsPagamento.forEach((botao) => {
                     em: Date.now()
                 }));
             } catch (e) { /* sem saldo guardado, o gerador usa o saldo ao voltar */ }
+            window.Medir?.etapa('foi_pagar');
             msgStatus.textContent = 'Redirecionando para o pagamento...';
             window.location.href = data.link_pagamento;
         } catch (error) {

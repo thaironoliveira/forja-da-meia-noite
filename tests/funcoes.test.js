@@ -58,6 +58,8 @@ require.cache[libSupabase] = {
                     }
                     return { data: { situacao, creditos: db.saldo }, error: null };
                 }
+                if (nome === 'painel_do_dono') return { data: { dias: [], contas: [] }, error: null };
+                if (nome === 'mapa_do_site') return { data: { medindo_desde: null, etapas: {}, mapa: [] }, error: null };
                 return { data: true, error: null };
             }
         }),
@@ -336,11 +338,12 @@ test('painel: sem login dá 401 e quem não é dono recebe 403 sem nenhum dado',
 
 test('painel: o dono recebe os números, com período limitado à lista', async () => {
     db.rpcs = []; db.perfil = { creditos: 0, is_admin: true };
-    let r = await fn('painel')(evento({ method: 'GET', token: 'valido', query: { dias: '7' } }));
+    let r = await fn('painel')(evento({ method: 'GET', token: 'valido', query: { periodo: '7' } }));
     assert.strictEqual(r.statusCode, 200);
-    r = await fn('painel')(evento({ method: 'GET', token: 'valido', query: { dias: '99999' } }));
+    r = await fn('painel')(evento({ method: 'GET', token: 'valido', query: { periodo: '99999' } }));
     assert.strictEqual(r.statusCode, 200);
-    assert.deepStrictEqual(db.rpcs.map((c) => c.args.p_dias), [7, 30]);
+    assert.deepStrictEqual(db.rpcs.filter((c) => c.nome === 'painel_do_dono').map((c) => c.args.p_dias), [7, 30]);
+    assert.strictEqual(JSON.parse(r.body).etapas[0].id, 'visita');
 });
 
 test('perfil: só o dono recebe a marca de dono', async () => {
@@ -363,4 +366,50 @@ test('contar: soma só no site oficial, sem robôs e sem eventos inventados', as
     assert.strictEqual(db.rpcs.length, 0);
     assert.strictEqual((await contar({ evento: 'visita' })).statusCode, 200);
     assert.deepStrictEqual(db.rpcs, [{ nome: 'contar_acesso', args: { p_evento: 'visita' } }]);
+});
+
+test('painel: ontem e datas seguem o dia de Brasília e ficam em 90 dias', () => {
+    const { lerPeriodo } = require('../netlify/functions/painel');
+    const agora = Date.parse('2026-12-30T01:00:00Z'); // ainda 29/12 em Brasília
+    assert.deepStrictEqual(lerPeriodo('hoje', agora), { inicio: '2026-12-29', fim: '2026-12-29', dias: 1 });
+    assert.deepStrictEqual(lerPeriodo('ontem', agora), { inicio: '2026-12-28', fim: '2026-12-28', dias: 2 });
+    assert.deepStrictEqual(lerPeriodo('2026-12-27', agora), { inicio: '2026-12-27', fim: '2026-12-27', dias: 3 });
+    assert.deepStrictEqual(lerPeriodo('7', agora), { inicio: '2026-12-23', fim: '2026-12-29', dias: 7 });
+    for (const ruim of ['2026-12-30', '2020-01-01', '2026-99-99', 'constructor', undefined]) {
+        assert.strictEqual(lerPeriodo(ruim, agora).dias, 30, String(ruim));
+    }
+});
+
+test('contar: mapa de calor só aceita nomes e posições conhecidos', async () => {
+    const mapa = (extra) => fn('contar')(evento({
+        body: { evento: 'mapa', pagina: 'inicio', tela: 'celular', ...extra },
+        headers: { host: 'forja.example', 'user-agent': 'Mozilla/5.0 (iPhone)' }
+    }));
+    db.rpcs = [];
+    const clique = { zona: 'plano_7', x: 0, y: 19 };
+    for (const ruim of [
+        {}, { pagina: '__proto__', vistos: ['pagina'] }, { tela: 'tv', vistos: ['pagina'] },
+        { vistos: ['constructor'] }, { etapas: ['visita'] }, { etapas: 'entrou' },
+        { cliques: [{ ...clique, x: 12 }] }, { cliques: [{ ...clique, y: 1.5 }] }, { cliques: [null] },
+        { cliques: [{ ...clique, zona: 'forjar' }] }, { cliques: Array(61).fill(clique) }
+    ]) assert.strictEqual((await mapa(ruim)).statusCode, 400, JSON.stringify(ruim));
+    assert.strictEqual(db.rpcs.length, 0);
+
+    const r = await mapa({ vistos: ['pagina', 'topo'], etapas: ['ficou_10s'], cliques: [{ ...clique, texto: 'segredo' }] });
+    assert.strictEqual(r.statusCode, 200);
+    assert.deepStrictEqual(db.rpcs, [{ nome: 'registrar_mapa', args: {
+        p_pagina: 'inicio', p_tela: 'celular', p_etapas: ['ficou_10s'], p_vistos: ['pagina', 'topo'], p_cliques: [clique]
+    } }]);
+});
+
+test('mapa: os nomes do HTML são os mesmos aceitos pelo servidor', () => {
+    const fs = require('node:fs');
+    const { PAGINAS } = require('../netlify/lib/mapa');
+    for (const [id, p] of Object.entries(PAGINAS)) {
+        const html = fs.readFileSync(path.join(__dirname, '..', p.arquivo), 'utf8');
+        const nomes = (attr) => [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map((m) => m[1]).sort();
+        assert.deepStrictEqual(nomes('data-pagina'), [id]);
+        assert.deepStrictEqual(nomes('data-secao'), Object.keys(p.secoes).sort());
+        assert.deepStrictEqual(nomes('data-mapa'), Object.keys(p.itens).sort());
+    }
 });

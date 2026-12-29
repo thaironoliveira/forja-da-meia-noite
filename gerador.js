@@ -209,8 +209,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         else window.location.href = 'index.html';
         return;
     }
-    carregarPerfil();
     carregarHistorico();
+    await carregarPerfil(); // antes de medir: é aqui que o aparelho do dono é marcado
+    window.Medir?.ligar();
+    window.Medir?.etapa('entrou');
 });
 
 /* ---------------- TEXTO -> NÚMEROS ---------------- */
@@ -453,6 +455,7 @@ async function mostrarRevelado(pedido, resultado) {
     resultadoAtual = { tipo: 'svg', svg: resultado.svg };
     await mostrarNaTela(pedido, resultadoAtual);
     mostrarPassos(resultado.letras, resultado.numeros);
+    window.Medir?.etapa('forjou');
     mostrarCortina(false);
     mostrarDownloads(true);
 }
@@ -491,6 +494,7 @@ async function forjar() {
         await mostrarNaTela(pedido, resultadoAtual);
         mostrarDownloads(true);
         Forja.contar('sigilo_gratis');
+        window.Medir?.etapa('forjou');
         return;
     }
 
@@ -508,6 +512,7 @@ async function forjar() {
             await mostrarNaTela(pedido, { tipo: 'svg', svg });
             mostrarPassos('(revelado ao desbloquear)', []);
             mostrarCortina(true);
+            window.Medir?.etapa('forjou');
         }
     } catch (error) {
         tratarErro(error);
