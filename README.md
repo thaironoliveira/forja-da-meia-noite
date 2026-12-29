@@ -5,7 +5,7 @@ Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e
 ## Como funciona
 
 - **Site:** HTML, CSS e JS puros, hospedados no Netlify.
-- **Login:** Supabase Auth com link mágico no e-mail (sem senha) ou Google. O botão do Google só aparece quando ele está ligado no Supabase, e, no navegador embutido de apps como o Instagram, onde o Google não aceita login, leva a pessoa para o navegador do celular. Sem login dá para criar e ver o sigilo grátis; baixar e usar o Premium pedem login.
+- **Login:** Supabase Auth com link mágico no e-mail (sem senha) ou Google. O botão do Google só aparece quando ele está ligado no Supabase, e, no navegador embutido de apps como o Instagram, onde o Google não aceita login, leva a pessoa para o navegador do celular. No Brasil, sem login dá para criar e ver o sigilo grátis (fora do Brasil o login vem antes, conforme `netlify/lib/pais.js`); baixar e usar o Premium pedem login.
 - **Servidor:** funções do Netlify em `netlify/functions/`, com código compartilhado em `netlify/lib/`.
   - `config`: entrega a URL e a chave pública (anon) do Supabase ao navegador.
   - `perfil`: créditos e status do usuário logado.

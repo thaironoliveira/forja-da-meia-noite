@@ -5,6 +5,7 @@
 const { json, erro, lerCorpo } = require('../lib/http');
 const { supabaseAdmin } = require('../lib/supabase');
 const { lerLote } = require('../lib/mapa');
+const { ehDeFora } = require('../lib/pais');
 
 const EVENTOS = ['visita', 'sigilo_gratis'];
 const ROBOS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headless|lighthouse/i;
@@ -13,17 +14,6 @@ const ROBOS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|headl
 function ehSiteOficial(event) {
     if (!process.env.URL) return true;
     return event.headers.host === new URL(process.env.URL).host;
-}
-
-// O país vem do Netlify, que o descobre pela conexão. É usado só nesta hora e não é gravado.
-function paisDoAcesso(event) {
-    if (event.headers['x-country']) return event.headers['x-country'].toUpperCase();
-    try {
-        const geo = JSON.parse(Buffer.from(event.headers['x-nf-geo'], 'base64').toString('utf8'));
-        return geo.country.code.toUpperCase();
-    } catch (e) {
-        return null;
-    }
 }
 
 exports.handler = async function (event) {
@@ -37,9 +27,8 @@ exports.handler = async function (event) {
     if (!agente || ROBOS.test(agente) || !ehSiteOficial(event)) return json(200, {});
 
     // Robôs que se passam por celular (revisão de anúncios, verificadores) acessam de fora
-    // do Brasil. Ficam em uma contagem à parte. Sem saber o país, conta como visita normal.
-    const pais = paisDoAcesso(event);
-    const deFora = Boolean(pais) && pais !== 'BR';
+    // do Brasil. Ficam em uma contagem à parte.
+    const deFora = ehDeFora(event);
     if (deFora && corpo.evento !== 'visita') return json(200, {});
 
     try {

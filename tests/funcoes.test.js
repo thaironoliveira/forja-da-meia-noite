@@ -434,3 +434,11 @@ test('contar: acesso de fora do Brasil fica à parte e não entra no mapa', asyn
     await contar(mapa, geo('BR'));
     assert.deepStrictEqual(db.rpcs.map((r) => r.args.p_evento || r.nome), ['visita', 'visita', 'visita', 'registrar_mapa']);
 });
+
+test('config: login antes de criar só para quem está fora do Brasil', async () => {
+    process.env.SUPABASE_ANON_KEY = 'anon';
+    const pede = async (headers) => JSON.parse((await fn('config')(evento({ method: 'GET', headers }))).body).loginAntesDeCriar;
+    assert.strictEqual(await pede({ 'x-country': 'US' }), true);
+    assert.strictEqual(await pede({ 'x-country': 'BR' }), false);
+    assert.strictEqual(await pede({}), false); // país desconhecido: como no Brasil
+});
