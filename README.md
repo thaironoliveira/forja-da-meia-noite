@@ -11,7 +11,7 @@ Site para criação de sigilos. A Tabela Quadrada é grátis; a Roda Numérica e
   - `perfil`: créditos e status do usuário logado.
   - `gerar-sigilo`: desconta 1 crédito e devolve o sigilo Premium em SVG.
   - `cifrar-antigos`: roda de hora em hora e criptografa o que ainda estiver em texto aberto.
-  - `contar`: soma 1 no total de visitas ou de sigilos grátis do dia, sem guardar quem foi.
+  - `contar`: soma 1 no total de visitas ou de sigilos grátis do dia, sem guardar quem foi. Acessos de fora do Brasil (quase sempre robôs) somam só em `visita_de_fora`.
   - `contar` também recebe o mapa de calor (`medir.js`): partes vistas, posição dos toques e etapas, sempre como total do dia. Os nomes aceitos ficam em `netlify/lib/mapa.js`, iguais aos atributos `data-secao` e `data-mapa` do HTML. Ao mudar um botão ou uma parte de lugar, leve o atributo junto; ao criar um novo, acrescente o nome lá.
   - `painel`: números do site e lista de contas, só para quem tem `is_admin` no banco (página `painel.html`).
   - `criar-pagamento`: cria o link do Mercado Pago.

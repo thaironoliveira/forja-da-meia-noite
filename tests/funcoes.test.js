@@ -413,3 +413,24 @@ test('mapa: os nomes do HTML são os mesmos aceitos pelo servidor', () => {
         assert.deepStrictEqual(nomes('data-mapa'), Object.keys(p.itens).sort());
     }
 });
+
+test('contar: acesso de fora do Brasil fica à parte e não entra no mapa', async () => {
+    const contar = (body, headers) => fn('contar')(evento({
+        body, headers: { host: 'forja.example', 'user-agent': 'Mozilla/5.0 (iPhone)', ...headers }
+    }));
+    const geo = (code) => ({ 'x-nf-geo': Buffer.from(JSON.stringify({ country: { code } })).toString('base64') });
+    const mapa = { evento: 'mapa', pagina: 'inicio', tela: 'celular', vistos: ['pagina'] };
+    db.rpcs = [];
+    await contar({ evento: 'visita' }, { 'x-country': 'US' });
+    await contar({ evento: 'visita' }, geo('SE'));
+    assert.strictEqual((await contar(mapa, { 'x-country': 'US' })).statusCode, 200);
+    await contar({ evento: 'sigilo_gratis' }, geo('US'));
+    assert.deepStrictEqual(db.rpcs.map((r) => r.args.p_evento), ['visita_de_fora', 'visita_de_fora']);
+
+    db.rpcs = [];
+    await contar({ evento: 'visita' }, { 'x-country': 'BR' });
+    await contar({ evento: 'visita' }, geo('BR'));
+    await contar({ evento: 'visita' }, { 'x-nf-geo': 'lixo' });
+    await contar(mapa, geo('BR'));
+    assert.deepStrictEqual(db.rpcs.map((r) => r.args.p_evento || r.nome), ['visita', 'visita', 'visita', 'registrar_mapa']);
+});

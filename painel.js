@@ -109,6 +109,9 @@ function mostrarPainel(p) {
     $('periodoTexto').textContent = umDiaSo
         ? `Mostrando só o dia ${diaCurto(p.inicio)}.`
         : `Mostrando de ${diaCurto(p.inicio)} a ${diaCurto(p.fim)}.`;
+    if (p.visitas_de_fora) {
+        $('periodoTexto').textContent += ` ${plural(p.visitas_de_fora, 'acesso de fora do Brasil não entrou', 'acessos de fora do Brasil não entraram')} nos números: quase sempre são robôs.`;
+    }
     $('secaoDias').hidden = umDiaSo; // com um dia só, os números já estão no topo
     const soma = (campo) => p.dias.reduce((t, d) => t + Number(d[campo]), 0);
     ultimosDias = p.dias;
