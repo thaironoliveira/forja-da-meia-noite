@@ -12,7 +12,20 @@
     <header class="hero" data-secao="topo">
         <h1>Forja da Meia Noite</h1>
         <p class="hero-frase">Transforme sua intenção em um sigilo único, feito só para você.</p>
-        <a href="gerador.html" class="btn-hero" data-mapa="botao_topo">Forjar meu primeiro sigilo, grátis</a>
+        <figure class="hero-sigilo" data-mapa="exemplo_topo">
+            <svg viewBox="0 0 300 300" width="170" height="170" role="img" aria-label="Sigilo feito com a frase Maria Padilha me dê proteção">
+                <path class="hero-grade" d="M100 0V300M200 0V300M0 100H300M0 200H300"/>
+                <path class="hero-traco" pathLength="1" d="M50 50L150 50L250 150L50 50L50 150L50 250L250 50L50 150l8 8"/>
+                <circle class="hero-ponto" cx="50" cy="50" r="6"/>
+            </svg>
+            <figcaption>Feito com “Maria Padilha me dê proteção”</figcaption>
+        </figure>
+        <form id="formTopo" class="hero-form">
+            <label for="intencaoTopo">Escreva sua intenção ou um nome</label>
+            <input type="text" id="intencaoTopo" data-mapa="campo_topo" maxlength="200" autocomplete="off" enterkeyhint="go" placeholder="Ex: Proteção para minha casa">
+            <p id="avisoTopo" class="hero-aviso" role="alert"></p>
+            <button type="submit" class="btn-hero" data-mapa="botao_topo">Ver meu sigilo grátis</button>
+        </form>
         <p class="nota" id="notaCadastro">Crie sem cadastro. Só pedimos seu login na hora de baixar.</p>
     </header>
 
@@ -125,5 +138,6 @@
     <script src="forja-auth.js"></script>
     <script src="medir.js"></script>
     <script src="login.js"></script>
+    <script src="inicio.js"></script>
 </body>
 </html>

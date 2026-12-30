@@ -289,7 +289,12 @@ async function restaurarSigilo() {
         inputIntencao.value = pendente.texto;
         ['metodo', 'planeta', 'cor', 'fundo'].forEach((nome) => marcar(nome, pendente[nome]));
         planetasBox.hidden = valorMarcado('metodo') !== 'planetaria';
-        if (logado || (pendente.metodo === 'tabela' && !loginAntes)) await umaPorVez(() => forjar(true));
+        // Escrito agora na página inicial: vale como tocar em "Forjar", e conta uma vez só.
+        const { novo, ...guardado } = pendente;
+        try {
+            if (novo && !logado) localStorage.setItem('forjaPendente', JSON.stringify(guardado));
+        } catch (e) { /* ignora */ }
+        if (logado || novo || (pendente.metodo === 'tabela' && !loginAntes)) await umaPorVez(() => forjar(!novo));
     } else if (partes && Object.hasOwn(CORES, partes[1]) && FUNDOS.includes(partes[2])) {
         const [, cor, fundo, numeros] = partes;
         marcar('cor', cor);
