@@ -23,7 +23,7 @@ const PAGINAS = {
         nome: 'Página inicial', arquivo: 'index.html',
         secoes: { topo: 'Título e botão do topo', como_funciona: 'Como funciona', estilos: 'Três estilos', planos: 'Planos', entrar: 'Entrar' },
         itens: {
-            botao_topo: 'Botão "Forjar meu primeiro sigilo"', exemplo_tabela: 'Exemplo da Tabela Quadrada*',
+            exemplo_topo: 'Sigilo de exemplo do topo*', campo_topo: 'Campo da intenção no topo', botao_topo: 'Botão "Ver meu sigilo grátis"', exemplo_tabela: 'Exemplo da Tabela Quadrada*',
             exemplo_roda: 'Exemplo da Roda Numérica*', exemplo_selo: 'Exemplo do Selo Planetário*',
             plano_7: 'Plano de R$ 7*', plano_14: 'Plano de R$ 14*', plano_57: 'Plano de R$ 57*',
             google: 'Botão "Entrar com Google"', campo_nome: 'Campo do nome', campo_email: 'Campo do e-mail',

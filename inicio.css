@@ -7,10 +7,52 @@ body.pagina-inicio, body.pagina-texto {
 .hero {
     text-align: center;
     max-width: 600px;
-    padding: 40px 10px 10px;
+    padding: 10px;
+    width: 100%;
+    box-sizing: border-box;
 }
-.hero h1 { font-family: Georgia, serif; font-size: 2.4em; }
-.hero-frase { font-size: 1.2em; color: #CCC; margin-bottom: 25px; }
+.hero h1 { font-family: Georgia, serif; font-size: 2.4em; margin: 0 0 8px; }
+.hero-frase { font-size: 1.1em; color: #CCC; margin: 0 0 14px; }
+.hero-sigilo { margin: 0 0 14px; }
+.hero-sigilo svg {
+    background: radial-gradient(circle, #2a2312 0%, #0A0A0C 70%);
+    border: 1px solid #D4AF37;
+    border-radius: 10px;
+    box-shadow: 0 0 24px rgba(212, 175, 55, 0.3);
+}
+.hero-sigilo figcaption { font-size: 0.85em; color: #AAA; margin-top: 6px; }
+@media (max-height: 620px) { .hero-sigilo svg { width: 150px; height: 150px; } }
+.hero-roda { fill: none; stroke: #7d6828; stroke-width: 2; }
+.hero-roda path { stroke-width: 1; }
+.hero-numeros { fill: #D4AF37; font: bold 24px Arial, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.hero-ponto { fill: #FFD700; }
+.hero-traco {
+    fill: none;
+    stroke: #FFD700;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    animation: riscar 1.8s ease-in-out;
+}
+@keyframes riscar { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .hero-traco { animation: none; } }
+
+.hero-form { max-width: 360px; margin: 0 auto; }
+.hero-form label { display: block; font-weight: bold; margin-bottom: 8px; }
+.hero-form input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 13px;
+    font-size: 16px; /* menor que isso o iPhone dá zoom ao tocar */
+    color: #FFF;
+    background: #1A1A1A;
+    border: 1px solid #D4AF37;
+    border-radius: 6px;
+}
+.hero-form .btn-hero { width: 100%; border: none; font-size: 1.05em; cursor: pointer; margin-top: 10px; }
+.hero-aviso { color: #FF8080; font-size: 0.9em; margin: 6px 0 0; }
+.hero-aviso:empty { display: none; }
 .btn-hero {
     display: inline-block;
     padding: 14px 24px;
