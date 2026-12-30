@@ -21,7 +21,10 @@ body.pagina-inicio, body.pagina-texto {
     box-shadow: 0 0 24px rgba(212, 175, 55, 0.3);
 }
 .hero-sigilo figcaption { font-size: 0.85em; color: #AAA; margin-top: 6px; }
-.hero-grade { fill: none; stroke: #333; }
+@media (max-height: 620px) { .hero-sigilo svg { width: 150px; height: 150px; } }
+.hero-roda { fill: none; stroke: #7d6828; stroke-width: 2; }
+.hero-roda path { stroke-width: 1; }
+.hero-numeros { fill: #D4AF37; font: bold 24px Arial, sans-serif; text-anchor: middle; dominant-baseline: central; }
 .hero-ponto { fill: #FFD700; }
 .hero-traco {
     fill: none;
