@@ -25,4 +25,23 @@
     });
 
     campo.addEventListener('input', () => { aviso.textContent = ''; });
+
+    // O exemplo dentro do campo vai mudando. O primeiro é o que já está no HTML.
+    const EXEMPLOS = [
+        campo.placeholder,
+        'Ex: Maria Padilha me proteja',
+        'Ex: Prosperidade no trabalho',
+        'Ex: Zé Pelintra abra caminhos',
+        'Ex: Amor na minha vida',
+        'Ex: Tranca Ruas me proteja',
+        'Ex: Saúde para minha família',
+        'Ex: Maria Mulambo me guie',
+        'Ex: Caminhos abertos',
+        'Ex: Exu Caveira me dê força'
+    ];
+    let atual = 0;
+    setInterval(() => {
+        atual = (atual + 1) % EXEMPLOS.length;
+        campo.placeholder = EXEMPLOS[atual];
+    }, 2500);
 })();
